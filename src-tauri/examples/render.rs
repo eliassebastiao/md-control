@@ -10,7 +10,9 @@ use std::io::{Read, Write};
 
 fn main() {
     let mut src = String::new();
-    std::io::stdin().read_to_string(&mut src).expect("entrada em UTF-8");
+    std::io::stdin()
+        .read_to_string(&mut src)
+        .expect("entrada em UTF-8");
     std::io::stdout()
         .write_all(markdown::render(&src).as_bytes())
         .expect("escrever o HTML");
