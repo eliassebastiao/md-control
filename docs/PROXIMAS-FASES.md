@@ -171,6 +171,24 @@ Especificação original:
 
 ---
 
+## Assistente de IA (versão 0.6) — feito
+
+Pedido do dono do projecto (5 Dez 2026): um assistente que lê a pasta e o arquivo aberto, escreve no Markdown à vista, abre outros arquivos, mexe em todo o programa, tem memória e conversas anteriores, aceita várias imagens e organiza a pasta. Implementado em `ia.rs` e `agente.js` (ver `ESTADO.md`). Testado com `cargo test` e no preview com um fornecedor falso.
+
+Decisões tomadas:
+- **Cada pessoa põe a sua chave**, guardada no Cofre de credenciais do Windows (nunca no repositório nem no `localStorage`).
+- **Fornecedor livre**: qualquer API compatível com a da OpenAI, configurada em ⋯ → **Provedor de IA** (atalhos para OpenAI, Anthropic, OpenRouter, Gemini, Ollama, ou outro endereço). **Procurar modelos** lê `{endereço}/models`.
+- Botão antes da Pasta, `Ctrl Shift A`; o chat flutua e arrasta-se.
+- A escrita no documento aparece ao vivo e desfaz-se com um só Ctrl Z. As alterações ficam por guardar; o assistente só guarda quando a pessoa pede. Apagar vai sempre para a Reciclagem e pede confirmação.
+- `criar_arquivo` grava logo no disco (para organizar muitos arquivos sem deixar separadores por guardar).
+
+**O que falta**:
+- Testar na app real com pelo menos um fornecedor (OpenAI ou Anthropic) e com o Ollama: streaming, chamadas de ferramentas, imagens, erros de chave e de saldo.
+- Alguns fornecedores ou modelos não suportam ferramentas ou imagens: nesse caso o erro do fornecedor aparece no chat. Se for comum, acrescentar no Provedor de IA uma opção "sem ferramentas".
+- O pedido só pára quando chega o pedaço seguinte da resposta (a interface pára logo; o Rust acaba quando o fornecedor mandar mais um pedaço).
+
+---
+
 ## Fase 5 — Distribuição (versão 1.0)
 
 **Decisões do dono do projecto (5 Dez 2026)**: a primeira versão pública é a **1.0.0**, assinada. O editor e a assinatura ficam em nome da **EZZO Digital** (sem nomes pessoais; já está em `tauri.conf.json`, `Cargo.toml` e `LICENSE`). Mudar para 1.0.0 só quando a versão assinada estiver pronta a publicar, nos três sítios do costume.

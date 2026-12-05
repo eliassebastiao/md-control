@@ -73,6 +73,15 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 - **Actualizações**: no arranque (no máximo uma vez por dia) o programa vê se há versão nova e mostra um aviso discreto. **Actualizar** transfere, confirma a assinatura e instala; a versão portátil abre a página das versões. Também em **⋯ → Procurar actualizações**
 - **Reabre os arquivos da última vez** ao abrir o programa sem arquivo (pode desligar-se nas Definições)
 
+**Assistente de IA**
+- **Assistente** (`Ctrl Shift A`, botão antes da Pasta): um chat flutuante que se arrasta pelo cabeçalho
+- Lê o documento aberto e a pasta; escreve no documento (o texto aparece enquanto o assistente escreve, e um `Ctrl Z` desfaz tudo); faz edições pontuais
+- Abre, cria, move e muda o nome de arquivos e pastas; apaga para a Reciclagem, sempre com confirmação
+- Procura na pasta, guarda, muda entre Ler, Código e Lado a lado, mostra o painel da pasta e o Sumário
+- **Imagens**: juntar, colar ou largar várias imagens no chat; o assistente vê-as e pode guardá-las na pasta `imagens` com o link no Markdown
+- **Memória** entre conversas e **conversas anteriores** (botão do relógio), guardadas só neste computador
+- **⋯ → Provedor de IA**: qualquer fornecedor compatível com a API da OpenAI (OpenAI, Anthropic, OpenRouter, Gemini, Ollama no próprio PC, ou outro endereço). **Procurar modelos** lê a lista do endereço da API. Cada pessoa usa a sua chave, guardada no Cofre de credenciais do Windows
+
 **Integração com o Windows**
 - **Abrir com** para `.md`, `.markdown`, `.mdown` e `.mkd`
 - **Abrir com MD Control** no clique direito de qualquer `.md`. No Windows 11 está em **Mostrar mais opções**
@@ -99,6 +108,7 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 | `Ctrl 1` `Ctrl 2` `Ctrl 3` | Ler, Código, Lado a lado |
 | `Ctrl F` `Ctrl H` | Procurar, substituir |
 | `Ctrl Shift O` | Sumário |
+| `Ctrl Shift A` | Assistente |
 | `Ctrl Shift E` | Painel da pasta |
 | `Ctrl Shift F` | Procurar na pasta |
 | `Ctrl ,` | Definições |
@@ -121,11 +131,11 @@ Cada envio para `main` compila numa máquina Windows do GitHub. O instalador e a
 
 Para publicar uma versão:
 
-1. Muda a versão em `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e no título da janela "Sobre" em `ui/index.html` (ex.: `0.5.0`)
+1. Muda a versão em `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e no título da janela "Sobre" em `ui/index.html` (ex.: `0.6.0`)
 2. Cria e envia a etiqueta:
    ```powershell
-   git tag v0.5.0
-   git push origin v0.5.0
+   git tag v0.6.0
+   git push origin v0.6.0
    ```
 3. O GitHub cria a versão em **Releases** com os arquivos.
 
@@ -154,12 +164,14 @@ MD Control/
 │   ├── src/main.rs        janelas, abrir, guardar, instância única
 │   ├── src/markdown.rs    Markdown → HTML seguro (pulldown-cmark, ammonia, syntect)
 │   ├── src/pastas.rs      painel da pasta e procura (trash, ignore)
+│   ├── src/ia.rs          assistente: pedidos ao fornecedor, chave no Cofre, conversas
+│   ├── src/actualizar.rs  actualizações automáticas
 │   ├── src/winshell.rs    registo no Windows, predefinido, lista de atalhos
 │   ├── windows/hooks.nsh  o que o instalador escreve no registo do Windows
 │   ├── tauri.conf.json    janela, instalador, associação .md
 │   ├── capabilities/      permissões das janelas
 │   └── icons/             ícone do programa e dos arquivos .md
-├── ui/                    interface (HTML, CSS, JS sem dependências; leitura.js = Fase 3; pastas.js e definicoes.js = Fase 4)
+├── ui/                    interface (HTML, CSS, JS sem dependências; leitura.js = Fase 3; pastas.js e definicoes.js = Fase 4; agente.js = assistente)
 ├── docs/                  estado, forma de trabalhar, design, próximas fases, limpeza
 ├── tools/preview/         interface no navegador com um falso Tauri (testes sem compilar)
 ├── commit.cmd             duplo clique: grava os commits preparados (scripts/commit.ps1)
@@ -175,7 +187,7 @@ Antes de mexer no código, lê [`CLAUDE.md`](CLAUDE.md) e a pasta [`docs/`](docs
 
 - Design segundo **unslop** de Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) — <https://github.com/heydamir/unslop> — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A direcção de design está no topo de `ui/styles.css`.
 - Fontes **IBM Plex Sans** e **IBM Plex Mono**, © IBM Corp., [SIL Open Font License 1.1](ui/fonts/OFL-IBM-Plex.txt).
-- [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia), [trash](https://github.com/Byron/trash-rs), [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [syntect](https://github.com/trishume/syntect) e as definições de sintaxe do [bat](https://github.com/sharkdp/bat) através do [two-face](https://github.com/CosmicHorrorDev/two-face) (MIT / Apache 2.0).
+- [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia), [reqwest](https://github.com/seanmonstar/reqwest), [rustls](https://github.com/rustls/rustls), [trash](https://github.com/Byron/trash-rs), [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [syntect](https://github.com/trishume/syntect) e as definições de sintaxe do [bat](https://github.com/sharkdp/bat) através do [two-face](https://github.com/CosmicHorrorDev/two-face) (MIT / Apache 2.0).
 
 ## Licença
 

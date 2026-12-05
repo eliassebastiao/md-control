@@ -56,6 +56,15 @@ Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`
 - [x] Janela de definições (`Ctrl ,`)
 - [x] Reabrir os arquivos da última vez
 
+## Assistente de IA ✓ (versão 0.6)
+
+- [x] Chat flutuante (`Ctrl Shift A`) que lê a pasta e o documento, escreve ao vivo, edita, abre, cria, move, muda o nome e apaga (com confirmação)
+- [x] Mexe no programa: modos, painel da pasta, Sumário, procurar, guardar
+- [x] Várias imagens por mensagem, guardadas na pasta `imagens` com o link
+- [x] Memória entre conversas e conversas anteriores
+- [x] Provedor de IA: qualquer API compatível com a OpenAI, chave no Cofre do Windows, procura dos modelos pelo endereço
+- [ ] Testar com fornecedores reais na app
+
 ## Fase 5 — Distribuição
 
 - [ ] Assinatura digital (Azure Trusted Signing) para tirar o aviso do SmartScreen
