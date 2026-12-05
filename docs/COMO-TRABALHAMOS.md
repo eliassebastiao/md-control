@@ -11,6 +11,10 @@
 - No PC do dono do projecto: `E:\EZZO Workspace\MD Control` (repositório Git local, ramo `main`, `origin` = `https://github.com/eliassebastiao/md-control.git`).
 - No GitHub: `eliassebastiao/md-control` (público). O push inicial ainda não foi feito: confirma com `git ls-remote` antes de assumir que há algo lá.
 
+## Ambiente
+
+Desde 5 de Dezembro de 2026 há sessões do Claude a correr **no PC do dono do projecto**, com Rust 1.100 (MSVC), `cargo tauri`, Python 3.14 e Git directo. Nessas sessões: compila, testa e faz commits normais (a fila `commit.cmd` não é precisa). O preview abre-se com o servidor de `.claude/launch.json` (`http://localhost:8765/tools/preview/preview.html`). O controlo do ecrã é decisão do dono do projecto: pergunta antes.
+
 ## Limitações do ambiente (sessões remotas do Claude)
 
 Isto aconteceu nas sessões das versões 0.1 a 0.3. Pode ser diferente na tua:
@@ -51,7 +55,7 @@ Se tiveres acesso directo ao Git, ignora a fila e faz commits normais.
 
 | O quê | Como |
 | --- | --- |
-| Interface | `python3 tools/preview/build.py` e abre `tools/preview/preview.html`, ou usa `shots.py` com Playwright. O falso Tauri está em `tools/preview/mock.js`: acrescenta lá os comandos novos |
+| Interface | `cargo test gera_exemplo_preview -- --ignored` (em `src-tauri`, gera o HTML real do exemplo), depois `python tools/preview/build.py` e abre `tools/preview/preview.html` por um servidor local, ou usa `shots.py` com Playwright. O falso Tauri está em `tools/preview/mock.js`: acrescenta lá os comandos novos |
 | Lógica Rust pura | `cargo test` em `src-tauri` (com rede). Sem rede: copia as funções sem dependências para um crate temporário e testa |
 | Sintaxe Rust | `rustfmt --edition 2021 --check src-tauri/src/*.rs` |
 | Tudo a sério | `cargo tauri build` no Windows, ou o GitHub Actions. Depois instala e segue a lista de verificação em `PROXIMAS-FASES.md`, secção 0 |

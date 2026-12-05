@@ -1,27 +1,29 @@
 # Estado do projecto
 
-Última actualização: 5 de Dezembro de 2026, versão **0.3.0** (Fases 1 e 2 escritas).
+Última actualização: 5 de Dezembro de 2026, versão **0.4.0** (Fases 1, 2 e 3; primeira compilação feita).
 
 ## Resumo
 
 | Item | Estado |
 | --- | --- |
-| Código Rust (backend) | Escrito, **nunca compilado** com as dependências reais |
-| Interface (ui/) | Escrita e testada num navegador com um falso Tauri (`tools/preview`) |
+| Código Rust (backend) | **Compila** sem avisos (`cargo build`, `cargo clippy`) e `cargo test` passa (17 testes), no PC do dono do projecto com Rust 1.100 (MSVC) |
+| Interface (ui/) | Testada num navegador com um falso Tauri (`tools/preview`), já com o HTML do renderizador real |
 | Instalador NSIS e integração com o Windows | Escrito, **nunca testado num Windows real** |
 | Compilação automática (GitHub Actions) | Escrita em `.github/workflows/windows.yml`, ainda não correu |
 | Repositório GitHub | `https://github.com/eliassebastiao/md-control` (público). O push inicial **ainda não foi feito**. O repositório local tem `origin` configurado |
 | Fase 1 — Integração com o Windows | Feita (falta verificar no Windows) |
 | Fase 2 — Editor profissional | Feita (falta verificar no Windows) |
-| Fases 3, 4, 5 | Por fazer. Ver `PROXIMAS-FASES.md` |
+| Fase 3 — Leitura rica | Feita. Falta copiar o KaTeX e o Mermaid para `ui/vendor` (sem eles, fórmulas e diagramas aparecem como texto) |
+| Fases 4, 5 | Por fazer. Ver `PROXIMAS-FASES.md` |
 
 ### O que já foi verificado e como
 
-- **Funções Rust puras** (`base64_decode`, `clean_stem`, `rel_link`, `free_name`, `strip_verbatim`, `file_args`): copiadas para um crate isolado e testadas com `cargo test`. Passam.
-- **Sintaxe Rust**: `rustfmt --check` em todos os arquivos `.rs`. Passa.
+- **Compilação** (5 Dez 2026): `cargo build` com as dependências reais. Havia um único erro (tipo do evento em `SHChangeNotify`), corrigido. O executável de desenvolvimento arranca e abre o `exemplo.md`.
+- **Testes Rust**: `cargo test` (17 testes: renderizador, base64, caminhos, imagens incorporadas no HTML exportado). `cargo clippy` sem avisos.
 - **APIs usadas**: confirmadas lendo o código-fonte de `tauri-apps/tauri` (v2.13) e `tauri-apps/plugins-workspace` (dialog, opener 2.7, single-instance 2.5, window-state). Confirmado também que o NSIS do Tauri tem a língua `Portuguese` e as macros `NSIS_HOOK_*`.
 - **Interface**: testada no Chrome com Playwright e o mock, sem erros na consola. Testados: separadores, formatar e desfazer, alinhar tabelas, procurar e substituir (código e leitura), rascunhos e recuperação, diálogo de fecho, quebra de linha com números alinhados, alinhamento exacto entre as cores e o texto do editor, temas claro e escuro.
-- **Não verificado**: compilação com Tauri, comportamento no Windows (registo, instalador, instância única, lista de atalhos, definições predefinidas, WebView2).
+- **Interface da Fase 3** no preview: sumário (clique, título activo, modo Código), letra e largura, exportar (mock), rolagem por linha no Lado a lado, tema escuro, alertas, cores de código, front matter.
+- **Não verificado**: `cargo tauri build` e o instalador; comportamento no Windows (registo, instância única, lista de atalhos, definições predefinidas); imprimir e exportar na app real; KaTeX e Mermaid (as bibliotecas ainda não estão em `ui/vendor`).
 
 ## Arquitectura
 
@@ -46,7 +48,9 @@ MD Control/
 ├── ui/                           interface servida directamente pelo Tauri (sem build)
 │   ├── index.html
 │   ├── styles.css                direcção de design no topo
-│   ├── app.js                    toda a lógica da interface
+│   ├── app.js                    lógica principal da interface
+│   ├── leitura.js                Fase 3: sumário, letra e largura, imprimir, exportar, copiar, KaTeX, Mermaid
+│   ├── vendor/                   (por criar) katex/ e mermaid/, carregados só quando são precisos
 │   ├── logo-preto.png, logo-branco.png
 │   └── fonts/                    IBM Plex Sans e Mono (woff2) + licença OFL
 ├── tools/preview/                interface no navegador com falso Tauri
@@ -59,7 +63,7 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 
 ### Backend (src-tauri/src)
 
-**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`. Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
+**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`, `syntect 5` + `two-face 0.4` (motor `onig`, compilado em C com o MSVC; o `fancy-regex` não suporta a sintaxe da PowerShell). Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
 
 **Estrutura `Doc`** (devolvida ao JS): `path, name, dir, content (sempre \n), crlf, bom, stamp`. `stamp` = data de modificação em ms × 1000 + (tamanho % 1000). Fica abaixo de 2^53 para o JS não perder precisão.
 
@@ -76,7 +80,9 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 | `pick_open(dir)`, `pick_open_many(dir)` | Diálogo Abrir (um / vários) |
 | `pick_save(name, dir)` | Diálogo Guardar como → caminho |
 | `save_file(path, content, crlf, bom)` | Guarda com segurança (temporário + rename), repõe CRLF/BOM, devolve `Doc` |
-| `render_markdown(src)` | pulldown-cmark (tabelas, notas, riscado, tarefas) + ammonia |
+| `render_markdown(src)` | `markdown.rs`: pulldown-cmark (tabelas, notas, riscado, tarefas, alertas GFM, fórmulas, front matter) + cores do syntect + ammonia. Cada bloco de topo leva `data-line="N"` |
+| `pick_export(name, dir)` | Diálogo Guardar para `.html` |
+| `export_html(path, title, body, css, dir, embed)` | HTML autónomo; com `embed`, imagens locais em `data:` até 5 MB. Devolve `{path, skipped}` |
 | `file_stamp(path)` | `stamp` actual ou `null` se o arquivo não existe |
 | `save_image(dir, ext, data)` | Grava imagem colada (base64) em `dir/imagens/imagem-<segundos>.<ext>` → link relativo |
 | `import_image(dir, src)` | Copia imagem para `dir/imagens/` (nome limpo, sem colisões) → link relativo |
@@ -119,13 +125,17 @@ Um único arquivo, por secções (procura pelos comentários `/* ---------- ... 
 - **Edição**: todas as alterações passam por `replaceRange()` / `replaceAllText()`, que usam `document.execCommand("insertText")` para manter o `Ctrl Z`.
 - **Rascunhos**: `localStorage` com a chave `draft:<caminho em minúsculas>` ou `draft:untitled:<id>`, 1,2 s depois de cada alteração. São apagados ao guardar ou ao descartar. Ao abrir um arquivo com rascunho diferente, oferece recuperar. Os rascunhos sem título aparecem no ecrã inicial.
 - **Mudanças externas**: `checkDisk()` quando a janela ganha foco. Compara `file_stamp` com `tab.stamp`: sem alterações locais recarrega, com alterações pergunta, e se o arquivo foi apagado mostra "Apagado do disco" na barra de estado.
-- **Preferências** em `localStorage`: `theme`, `mode`, `wrap`, `spell`, `recent`, `noticeDismissed`.
+- **Rolagem por linha** (Lado a lado): `editorLineAtY` / `editorYOfLine` convertem linha ↔ posição no editor; `previewAnchors()` lê os `[data-line]` da pré-visualização; `mapAnchors()` interpola entre blocos. Sem `data-line`, volta à rolagem proporcional.
+- **Ganchos**: `on(nome, fn)` e `emit(nome)` em `app.js`. Eventos: `rendered`, `text`, `activate`, `mode`, `theme`, `start-empty`. O `start()` corre no `DOMContentLoaded`, depois de todos os scripts.
+- **leitura.js** (Fase 3): sumário (`parseHeadings` lê o texto, ignora blocos de código e front matter; liga-se aos títulos da pré-visualização pelo `data-line`), letra e largura (`--read-size`, `--read-width`), `printDoc()` (imprime sempre em claro, `@media print`), `exportHtml()` (o CSS vem de `docCss()`, as regras de `.doc` de styles.css), botão Copiar, KaTeX (`.math-inline`, `.math-display`) e Mermaid (`code.language-mermaid`) carregados de `ui/vendor` só quando há fórmulas ou diagramas. Uma falha a carregar fica lembrada e o texto original fica visível.
+- **Preferências** em `localStorage`: `theme`, `mode`, `wrap`, `spell`, `recent`, `noticeDismissed`, `toc`, `readSize`, `readWidth`.
 - **Atalhos**: um único `keydown` em `document` (secção "Atalhos"). Os de formatação só funcionam com o foco no editor. Usa `e.code` para `Ctrl Shift 7/8/9` (teclado português).
 
 ### Segurança
 
 - CSP em `tauri.conf.json` (`script-src 'self'`, `img-src` com `asset:` e `https:`, `style-src 'unsafe-inline'` para os `style` das tabelas).
-- O HTML do Markdown passa pelo `ammonia` (remove scripts e eventos). Permitidos a mais: `input[type,checked,disabled]`, `style` em `th/td`, `id` e `class` em todas as tags.
+- O HTML do Markdown passa pelo `ammonia` (remove scripts, eventos e `style`). Permitidos a mais: `input[type,checked,disabled]`, `id`, `class` e `data-line` em todas as tags. O alinhamento das tabelas usa as classes `align-left|center|right`.
+- Mermaid com `securityLevel: "strict"`.
 - `assetProtocol.scope: ["**"]` deixa a pré-visualização mostrar imagens de qualquer pasta. Para restringir, ver PROXIMAS-FASES, secção de riscos.
 
 ## Histórico de commits (locais)
@@ -133,3 +143,4 @@ Um único arquivo, por secções (procura pelos comentários `/* ---------- ... 
 1. `MD Control 0.2.0` — base + Fase 1 (feito pelo dono do projecto)
 2. `Logo do MD Control` — ícones e logo na interface
 3. Fila preparada pelo Claude em `.commits/` (grava-se com `commit.cmd`): fila de commits, backend Fase 2, interface Fase 2, documentação 0.3.0, documentação para agentes
+4. Sessão de 5 Dez 2026 (Git directo no PC): primeira compilação, backend e interface da Fase 3, preview com o renderizador real, documentação 0.4.0

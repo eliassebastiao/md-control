@@ -53,6 +53,16 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 - Guarda de forma segura: escreve primeiro num temporário e só depois substitui o original
 - Avisa antes de fechar ou trocar de arquivo com alterações por guardar (o ponto azul junto ao nome)
 - Links para outros `.md` abrem no programa; links da web abrem no navegador
+
+**Leitura rica**
+- **Sumário** lateral com os títulos; marca onde estás e salta para cada secção
+- **Cores nos blocos de código** (Rust, JavaScript, TypeScript, Python, PowerShell, Bash, SQL, JSON, YAML, TOML, HTML, CSS e muitas mais) e botão **Copiar**
+- **Alertas** do GitHub: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
+- **Fórmulas** `$...$` e `$$...$$` e **diagramas Mermaid**
+- **Front matter** YAML como uma pequena tabela no topo
+- **Imprimir ou PDF** (Microsoft Print to PDF) e **exportar HTML** que abre noutro PC
+- **Letra e largura de leitura** ajustáveis
+- No **Lado a lado**, os dois lados rolam alinhados pela linha
 - Tema claro e escuro, que segue o Windows por defeito
 - O HTML perigoso dentro do Markdown é removido antes de mostrar
 
@@ -81,6 +91,8 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 | `Ctrl Tab` `Ctrl Shift Tab` | Separador seguinte, anterior |
 | `Ctrl 1` `Ctrl 2` `Ctrl 3` | Ler, Código, Lado a lado |
 | `Ctrl F` `Ctrl H` | Procurar, substituir |
+| `Ctrl Shift O` | Sumário |
+| `Ctrl P` | Imprimir ou PDF |
 | `F3` `Shift F3` | Resultado seguinte, anterior |
 | `Ctrl B` `Ctrl I` `Ctrl Shift X` | Negrito, itálico, riscado |
 | `Ctrl K` `Ctrl E` | Link, código |
@@ -99,11 +111,11 @@ Cada envio para `main` compila numa máquina Windows do GitHub. O instalador e a
 
 Para publicar uma versão:
 
-1. Muda `version` em `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` (ex.: `0.2.0`)
+1. Muda a versão em `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e no título da janela "Sobre" em `ui/index.html` (ex.: `0.4.0`)
 2. Cria e envia a etiqueta:
    ```powershell
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.4.0
+   git push origin v0.4.0
    ```
 3. O GitHub cria a versão em **Releases** com os arquivos.
 
@@ -130,13 +142,13 @@ MD Control/
 ├── .github/workflows/windows.yml   compilação automática
 ├── src-tauri/
 │   ├── src/main.rs        janelas, abrir, guardar, instância única
-│   ├── src/markdown.rs    Markdown → HTML seguro (pulldown-cmark + ammonia)
+│   ├── src/markdown.rs    Markdown → HTML seguro (pulldown-cmark, ammonia, syntect)
 │   ├── src/winshell.rs    registo no Windows, predefinido, lista de atalhos
 │   ├── windows/hooks.nsh  o que o instalador escreve no registo do Windows
 │   ├── tauri.conf.json    janela, instalador, associação .md
 │   ├── capabilities/      permissões das janelas
 │   └── icons/             ícone do programa e dos arquivos .md
-├── ui/                    interface (HTML, CSS, JS sem dependências)
+├── ui/                    interface (HTML, CSS, JS sem dependências; leitura.js = Fase 3)
 ├── docs/                  estado, forma de trabalhar, design, próximas fases, limpeza
 ├── tools/preview/         interface no navegador com um falso Tauri (testes sem compilar)
 ├── commit.cmd             duplo clique: grava os commits preparados (scripts/commit.ps1)
@@ -152,7 +164,7 @@ Antes de mexer no código, lê [`CLAUDE.md`](CLAUDE.md) e a pasta [`docs/`](docs
 
 - Design segundo **unslop** de Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) — <https://github.com/heydamir/unslop> — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A direcção de design está no topo de `ui/styles.css`.
 - Fontes **IBM Plex Sans** e **IBM Plex Mono**, © IBM Corp., [SIL Open Font License 1.1](ui/fonts/OFL-IBM-Plex.txt).
-- [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia).
+- [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia), [syntect](https://github.com/trishume/syntect) e as definições de sintaxe do [bat](https://github.com/sharkdp/bat) através do [two-face](https://github.com/CosmicHorrorDev/two-face) (MIT / Apache 2.0).
 
 ## Licença
 

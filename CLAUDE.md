@@ -17,7 +17,7 @@ Leitor e editor de arquivos Markdown para Windows, em Rust com Tauri 2. Interfac
 - **Logo**: usa `ui/logo-preto.png` no tema claro e `ui/logo-branco.png` no escuro. Os originais estão em `logo/`. Não redesenhar o logo.
 - **Versão**: quando mudar, muda em três sítios ao mesmo tempo: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e o título da janela "Sobre" em `ui/index.html`.
 - **Commits pequenos**, um por assunto, com as linhas de autoria do Claude no fim (ver COMO-TRABALHAMOS).
-- **O código nunca foi compilado** até à versão 0.3.0. A primeira tarefa de qualquer sessão com acesso a Rust/Windows é compilar e corrigir. Ver `docs/PROXIMAS-FASES.md`, secção 0.
+- **O código compila** desde a versão 0.3.0 (5 de Dezembro de 2026) e `cargo test` passa. O **instalador ainda não foi testado** num Windows: ver `docs/PROXIMAS-FASES.md`, secção 0.2. Depois de mexer no Rust: `cargo fmt`, `cargo clippy` e `cargo test` sem avisos.
 - Não inventar funcionalidades fora do plano sem perguntar ao dono do projecto.
 
 ## Comandos úteis

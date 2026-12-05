@@ -1,6 +1,6 @@
 # Próximas fases
 
-Ordem recomendada: **0 → 3 → 4 → 5**. Marca cada item no `ROADMAP.md` quando estiver feito e actualiza o `ESTADO.md`.
+Ordem recomendada: **0.2 → 3 (o que falta) → 4 → 5**. Marca cada item no `ROADMAP.md` quando estiver feito e actualiza o `ESTADO.md`.
 
 Cada tarefa tem: **o quê**, **onde**, **como** (sugestão, podes escolher outro caminho se for melhor), **aceite quando**.
 
@@ -10,7 +10,9 @@ Cada tarefa tem: **o quê**, **onde**, **como** (sugestão, podes escolher outro
 
 O código das versões 0.1–0.3 **nunca foi compilado**. Antes de funcionalidades novas, tem de compilar e funcionar.
 
-### 0.1 Compilar
+### 0.1 Compilar — feito (5 Dez 2026)
+
+`cargo build`, `cargo clippy` e `cargo test` sem erros nem avisos. Só havia um erro: `SHChangeNotify` recebe o evento em `i32`. O `Cargo.lock` está no repositório. Falta correr `cargo tauri build` (instalador) e o GitHub Actions. A tabela abaixo fica como referência histórica.
 
 No Windows com Rust (`cargo install tauri-cli --version "^2" --locked`) ou pelo GitHub Actions (push para `main`):
 
@@ -58,7 +60,19 @@ Corrige o que falhar em commits pequenos. Só depois passa à Fase 3.
 
 ---
 
-## Fase 3 — Leitura rica (versão 0.4)
+## Fase 3 — Leitura rica (versão 0.4) — feita
+
+Tudo implementado na versão 0.4.0 (ver `ESTADO.md`, secção leitura.js). **O que falta**:
+
+1. **Copiar o KaTeX e o Mermaid para `ui/vendor`** (pedir ao dono do projecto antes de descarregar):
+   - `ui/vendor/katex/`: `katex.min.js`, `katex.min.css`, a pasta `fonts/` e o `LICENSE` (MIT), da release oficial em <https://github.com/KaTeX/KaTeX/releases>
+   - `ui/vendor/mermaid/`: `mermaid.min.js` e o `LICENSE` (MIT), do pacote npm `mermaid` (`dist/mermaid.min.js`)
+   - Acrescentar os dois aos créditos do README
+   - Testar: o `exemplo.md` tem fórmulas e um fluxograma. Confirmar se o Mermaid precisa de `'unsafe-eval'` na CSP; se precisar, decidir com o dono do projecto
+2. Verificar na app real: imprimir para PDF, exportar HTML (abrir noutro PC), copiar código
+3. Medir o tempo do render num documento de 1000 linhas em release (critério: < 150 ms)
+
+As especificações originais ficam abaixo como referência.
 
 ### 3.1 Sumário lateral
 
@@ -179,7 +193,6 @@ Corrige o que falhar em commits pequenos. Só depois passa à Fase 3.
 | --- | --- | --- |
 | Desfazer entre separadores | Trocar de separador apaga o histórico do `Ctrl Z` (um só textarea) | Resolvido com o CodeMirror (5.5). Até lá, documentado |
 | `assetProtocol.scope: ["**"]` | A pré-visualização pode ler imagens de qualquer pasta | Põe `scope: []` e, ao abrir um documento, chama `app.asset_protocol_scope().allow_directory(dir, true)` no Rust |
-| `style` permitido em `th`/`td` | Necessário para o alinhamento das colunas | No Rust, converter `style="text-align: x"` numa classe (`align-left`/`align-center`/`align-right`) e deixar de permitir `style` |
 | Arquivos enormes | Acima de 600 000 caracteres, o editor fica sem cores | Aceitável. Com o CodeMirror há virtualização |
 | Sem MSI | Só NSIS | Se uma empresa pedir MSI, junta `msi` a `bundle.targets` e replica o `hooks.nsh` num fragmento WiX |
 | Rótulos `doc-N` e window-state | O tamanho de cada janela extra é guardado por rótulo | Aceitável |

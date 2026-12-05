@@ -1,6 +1,6 @@
 # Plano do MD Control
 
-Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`](docs/PROXIMAS-FASES.md). Antes da Fase 3: compilar e verificar no Windows (secção 0 desse documento).
+Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`](docs/PROXIMAS-FASES.md). O código compila desde 5 de Dezembro de 2026; falta a verificação do instalador num Windows (secção 0.2 desse documento).
 
 ## Fase 1 — Integração com o Windows (versão 0.2) ✓
 
@@ -38,15 +38,16 @@ Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`
 - [x] Janela de atalhos de teclado
 - [ ] Vários cursores (fica para quando o editor passar a CodeMirror)
 
-## Fase 3 — Leitura rica
+## Fase 3 — Leitura rica (versão 0.4) ✓
 
-- [ ] Sumário lateral com os títulos
-- [ ] Cores nos blocos de código e botão copiar
-- [ ] Diagramas Mermaid, fórmulas KaTeX, alertas `> [!NOTE]`
-- [ ] Front matter YAML como tabela
-- [ ] Exportar PDF e HTML, imprimir
-- [ ] Tamanho da letra e largura de leitura
-- [ ] Rolagem sincronizada por linha
+- [x] Sumário lateral com os títulos (`Ctrl Shift O`)
+- [x] Cores nos blocos de código e botão copiar
+- [x] Alertas `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
+- [x] Fórmulas e diagramas Mermaid: código pronto; falta copiar o KaTeX e o Mermaid para `ui/vendor` (ver PROXIMAS-FASES, 3.4 e 3.5)
+- [x] Front matter YAML como tabela
+- [x] Exportar HTML, imprimir e PDF (`Ctrl P`)
+- [x] Tamanho da letra e largura de leitura
+- [x] Rolagem sincronizada por linha
 
 ## Fase 4 — Pastas
 
