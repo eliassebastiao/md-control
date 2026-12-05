@@ -122,8 +122,14 @@ button { font: inherit; color: inherit; }
 }
 
 .doc-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.mark { width: 16px; height: 16px; flex: none; }
-.mark > rect:first-child { fill: var(--accent); }
+/* Logo: preto no tema claro, branco no escuro */
+.mark, .brand { display: inline-flex; flex: none; }
+.mark img, .brand img { display: block; height: 100%; width: auto; }
+.mark { height: 16px; }
+.brand { height: 40px; margin-bottom: 32px; }
+.logo-light-ink { display: none !important; }
+:root[data-theme="dark"] .logo-dark-ink { display: none !important; }
+:root[data-theme="dark"] .logo-light-ink { display: block !important; }
 .doc-name { font-weight: 500; white-space: nowrap; }
 .doc-path {
   font: 400 12px/16px var(--mono);

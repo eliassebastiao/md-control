@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="ui/logo-branco.png">
+    <img src="ui/logo-preto.png" alt="MD Control" height="64">
+  </picture>
+</p>
+
 # MD Control
 
 Leitor e editor de arquivos Markdown para Windows, feito em Rust com [Tauri 2](https://tauri.app).
