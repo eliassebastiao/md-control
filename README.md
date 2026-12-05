@@ -73,14 +73,15 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 - **Actualizações**: no arranque (no máximo uma vez por dia) o programa vê se há versão nova e mostra um aviso discreto. **Actualizar** transfere, confirma a assinatura e instala; a versão portátil abre a página das versões. Também em **⋯ → Procurar actualizações**
 - **Reabre os arquivos da última vez** ao abrir o programa sem arquivo (pode desligar-se nas Definições)
 
-**Assistente de IA**
-- **Assistente** (`Ctrl Shift A`, botão antes da Pasta): um chat flutuante que se arrasta pelo cabeçalho
+**Agente de IA**
+- **Agente** (`Ctrl Shift A`, botão antes da Pasta): um chat flutuante que se arrasta pelo cabeçalho. As respostas vêm assinadas com o logo, que se desenha enquanto o agente trabalha
+- **Pensamento e tarefas**: cada resposta mostra "Pensou · N tarefas"; abre para ver o raciocínio do modelo e tudo o que fez, ou fica fechado (botão de lista no cabeçalho)
 - Lê o documento aberto e a pasta; escreve no documento (o texto aparece enquanto o assistente escreve, e um `Ctrl Z` desfaz tudo); faz edições pontuais
 - Abre, cria, move e muda o nome de arquivos e pastas; apaga para a Reciclagem, sempre com confirmação
 - Procura na pasta, guarda, muda entre Ler, Código e Lado a lado, mostra o painel da pasta e o Sumário
 - **Imagens**: juntar, colar ou largar várias imagens no chat; o assistente vê-as e pode guardá-las na pasta `imagens` com o link no Markdown
 - **Memória** entre conversas e **conversas anteriores** (botão do relógio), guardadas só neste computador
-- **⋯ → Provedor de IA**: qualquer fornecedor compatível com a API da OpenAI (OpenAI, Anthropic, OpenRouter, Gemini, Ollama no próprio PC, ou outro endereço). **Procurar modelos** lê a lista do endereço da API. Cada pessoa usa a sua chave, guardada no Cofre de credenciais do Windows
+- **⋯ → Provedor de IA**: vários provedores, cada um com nome, endereço, chave e modelo. Vêm de origem OpenAI, Anthropic, OpenRouter, Gemini e Ollama (no próprio PC), que se podem editar ou apagar, e **Novo provedor** junta qualquer endereço compatível com a API da OpenAI. **Procurar modelos** lê a lista do endereço da API. Cada pessoa usa a sua chave, guardada no Cofre de credenciais do Windows
 
 **Integração com o Windows**
 - **Abrir com** para `.md`, `.markdown`, `.mdown` e `.mkd`
@@ -108,7 +109,7 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 | `Ctrl 1` `Ctrl 2` `Ctrl 3` | Ler, Código, Lado a lado |
 | `Ctrl F` `Ctrl H` | Procurar, substituir |
 | `Ctrl Shift O` | Sumário |
-| `Ctrl Shift A` | Assistente |
+| `Ctrl Shift A` | Agente |
 | `Ctrl Shift E` | Painel da pasta |
 | `Ctrl Shift F` | Procurar na pasta |
 | `Ctrl ,` | Definições |

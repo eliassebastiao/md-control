@@ -13,7 +13,7 @@ Leitor e editor de arquivos Markdown para Windows, em Rust com Tauri 2. Interfac
 ## Regras que nunca se quebram
 
 - **Idioma**: interface, mensagens, comentários e commits em **português**. O dono do projecto diz "arquivo" (não "ficheiro") e "guardar" (não "salvar").
-- **Design**: unslop a 100%. O crédito a Damir Sokolovsky (@heydamir), com link para <https://github.com/heydamir/unslop> e a licença CC BY 4.0, fica sempre em `ui/styles.css`, na janela "Sobre", no README e no LICENSE.
+- **Design**: unslop a 100%. O crédito a Damir Sokolovsky (@heydamir), com link para <https://github.com/heydamir/unslop> e a licença CC BY 4.0, fica sempre em `ui/styles.css`, no README, no LICENSE e na janela "Sobre" (decisão do dono, 5 Dez 2026: no Sobre fica só na linha discreta "Licenças e créditos" do fundo; o Sobre fala da EZZO Digital).
 - **Logo**: usa `ui/logo-preto.png` no tema claro e `ui/logo-branco.png` no escuro. Os originais estão em `logo/`. Não redesenhar o logo.
 - **Versão**: quando mudar, muda em três sítios ao mesmo tempo: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e o título da janela "Sobre" em `ui/index.html`.
 - **Commits pequenos**, um por assunto, com as linhas de autoria do Claude no fim (ver COMO-TRABALHAMOS).
