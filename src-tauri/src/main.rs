@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actualizar;
+mod ia;
 mod markdown;
 mod pastas;
 mod winshell;
@@ -302,7 +303,12 @@ fn file_stamp(path: String) -> Option<u64> {
 /// Guarda uma imagem colada na pasta `imagens` ao lado do documento.
 /// Devolve o link relativo para pôr no Markdown.
 #[tauri::command]
-fn save_image(dir: String, ext: String, data: String) -> Result<String, String> {
+fn save_image(
+    dir: String,
+    ext: String,
+    data: String,
+    name: Option<String>,
+) -> Result<String, String> {
     let ext = ext.to_lowercase();
     if !IMAGE_EXT.contains(&ext.as_str()) {
         return Err(format!("Formato de imagem não suportado: {ext}"));
@@ -316,7 +322,11 @@ fn save_image(dir: String, ext: String, data: String) -> Result<String, String> 
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let target = free_name(&img_dir, &format!("imagem-{secs}"), &ext);
+    let stem = name
+        .map(|n| clean_stem(&n))
+        .filter(|n| n != "imagem" && !n.is_empty())
+        .unwrap_or_else(|| format!("imagem-{secs}"));
+    let target = free_name(&img_dir, &stem, &ext);
     std::fs::write(&target, bytes)
         .map_err(|e| format!("Não foi possível guardar a imagem: {e}"))?;
     Ok(rel_link(&doc_dir, &target))
@@ -701,6 +711,11 @@ fn rename_path(path: String, name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn move_path(path: String, dir: String) -> Result<String, String> {
+    pastas::move_path(Path::new(&path), Path::new(&dir)).map(|p| p.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 fn trash_path(path: String) -> Result<(), String> {
     pastas::trash_path(Path::new(&path))
 }
@@ -750,6 +765,10 @@ fn open_default_apps(app: AppHandle) -> Result<(), String> {
 
 fn main() {
     winshell::set_app_id();
+    // Criptografia das ligações HTTPS (assistente e actualizações). A ring é a
+    // mesma do plugin das actualizações; a aws-lc pediria mais ferramentas para compilar
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
 
     tauri::Builder::default()
         // Tem de ser o primeiro plugin: um segundo arranque entrega os
@@ -763,6 +782,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(Windows::default())
         .manage(actualizar::Pending::default())
+        .manage(ia::Cancel::default())
         .setup(|app| {
             actualizar::init(app.handle())?;
             let state = app.state::<Windows>();
@@ -811,8 +831,17 @@ fn main() {
             create_file,
             create_dir,
             rename_path,
+            move_path,
             trash_path,
             search_dir,
+            ia::ia_key_set,
+            ia::ia_key_has,
+            ia::ia_models,
+            ia::ia_chat,
+            ia::ia_cancel,
+            ia::ia_read,
+            ia::ia_write,
+            ia::ia_remove,
             actualizar::check_update,
             actualizar::install_update
         ])

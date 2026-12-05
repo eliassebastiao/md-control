@@ -168,6 +168,28 @@ pub fn rename_path(path: &Path, new_name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
+/// Move um arquivo ou pasta para outra pasta, com o mesmo nome.
+pub fn move_path(path: &Path, dir: &Path) -> Result<PathBuf, String> {
+    let name = path
+        .file_name()
+        .ok_or_else(|| "Não é possível mover esta pasta".to_string())?;
+    if !path.exists() {
+        return Err("O arquivo já não existe".into());
+    }
+    if !dir.is_dir() {
+        return Err("A pasta de destino não existe".into());
+    }
+    if dir.starts_with(path) {
+        return Err("Não é possível mover uma pasta para dentro dela própria".into());
+    }
+    let target = dir.join(name);
+    if target.exists() {
+        return Err("Já existe um arquivo ou pasta com esse nome no destino".into());
+    }
+    fs::rename(path, &target).map_err(|e| format!("Não foi possível mover: {e}"))?;
+    Ok(target)
+}
+
 /// Manda para a Reciclagem (não apaga de vez).
 pub fn trash_path(path: &Path) -> Result<(), String> {
     if !path.exists() {
@@ -411,5 +433,21 @@ mod tests {
         assert_eq!(r.hits.len(), MAX_HITS);
         assert!(r.truncated);
         fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn move_para_outra_pasta() {
+        let dir = temp("mover");
+        let a = dir.join("a.md");
+        fs::write(&a, "x").unwrap();
+        let sub = dir.join("sub");
+        fs::create_dir(&sub).unwrap();
+        let moved = move_path(&a, &sub).unwrap();
+        assert_eq!(moved, sub.join("a.md"));
+        assert!(!a.exists());
+        assert!(move_path(&sub, &sub).is_err());
+        fs::write(&a, "y").unwrap();
+        assert!(move_path(&a, &sub).is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

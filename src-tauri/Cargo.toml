@@ -27,10 +27,15 @@ two-face = { version = "0.4", default-features = false, features = ["syntect-oni
 # Painel de arquivos: Reciclagem e procura que respeita o .gitignore
 trash = "5"
 ignore = "0.4"
+# Assistente de IA: pedidos HTTP a qualquer fornecedor compatível com a API da OpenAI
+reqwest = { version = "0.13", default-features = false, features = ["stream", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+futures-util = { version = "0.3", default-features = false }
+serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_Shell"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_Security", "Win32_Security_Credentials"] }
 
 [profile.release]
 codegen-units = 1
