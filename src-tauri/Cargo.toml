@@ -1,6 +1,6 @@
 [package]
 name = "md-control"
-version = "0.2.0"
+version = "0.3.0"
 description = "MD Control — leitor e editor de arquivos Markdown"
 authors = ["EZZO"]
 license = "MIT"
