@@ -36,6 +36,8 @@
       <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-toc" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M8 18h12"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     </defs>
   </svg>
 
@@ -55,6 +57,7 @@
       </nav>
 
       <div class="actions">
+        <button class="btn icon" id="btnToc" title="Sumário (Ctrl Shift O)" aria-pressed="false"><svg class="ic"><use href="#i-toc"/></svg></button>
         <button class="btn icon" id="btnFind" title="Procurar (Ctrl F)"><svg class="ic"><use href="#i-search"/></svg></button>
         <button class="btn" id="btnOpen" title="Abrir (Ctrl O)"><svg class="ic"><use href="#i-open"/></svg>Abrir</button>
         <button class="btn primary" id="btnSave" title="Guardar (Ctrl S)" disabled>Guardar</button>
@@ -68,6 +71,10 @@
             <button role="menuitem" data-act="close">Fechar separador<span class="keys"><kbd>Ctrl</kbd><kbd>W</kbd></span></button>
             <button role="menuitem" data-act="reveal">Mostrar no Explorador</button>
             <div class="sep"></div>
+            <button role="menuitem" data-act="print">Imprimir ou PDF<span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></button>
+            <button role="menuitem" data-act="export">Exportar HTML</button>
+            <div class="sep"></div>
+            <button role="menuitem" data-act="toc" aria-checked="false" id="miToc">Sumário<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></button>
             <button role="menuitem" data-act="wrap" aria-checked="false" id="miWrap">Quebra de linha<span class="keys"><kbd>Alt</kbd><kbd>Z</kbd></span></button>
             <button role="menuitem" data-act="spell" aria-checked="false" id="miSpell">Verificação ortográfica</button>
             <button role="menuitem" data-act="theme"><span id="themeLabel">Tema escuro</span></button>
@@ -92,6 +99,11 @@
     </div>
 
     <main class="stage" id="stage">
+      <!-- Sumário -->
+      <nav class="toc" id="toc" aria-label="Sumário">
+        <div class="toc-list" id="tocList"></div>
+      </nav>
+
       <!-- Sem arquivo -->
       <section class="empty" id="empty">
         <div class="empty-inner">
@@ -181,6 +193,24 @@
       <span id="stWords">0 palavras</span>
       <span class="push"></span>
       <span id="stDisk" hidden></span>
+      <span class="read-wrap">
+        <button class="st-btn" id="stRead" aria-haspopup="menu" aria-expanded="false" title="Letra e largura de leitura">16 px · Normal</button>
+        <div class="menu read-menu" id="readMenu" role="menu" hidden>
+          <div class="read-row">
+            <span>Letra</span>
+            <span class="read-step">
+              <button class="tb" id="readSmaller" title="Mais pequena" aria-label="Letra mais pequena">−</button>
+              <span id="readSize">16</span>
+              <button class="tb" id="readBigger" title="Maior" aria-label="Letra maior">+</button>
+            </span>
+          </div>
+          <div class="sep"></div>
+          <button role="menuitemradio" data-width="600">Estreita</button>
+          <button role="menuitemradio" data-width="720">Normal</button>
+          <button role="menuitemradio" data-width="880">Larga</button>
+          <button role="menuitemradio" data-width="0">Total</button>
+        </div>
+      </span>
       <span id="stEol">LF</span>
       <span id="stEnc">UTF-8</span>
       <span>Markdown</span>
@@ -211,6 +241,8 @@
           <p><span>Separador seguinte</span><span class="keys"><kbd>Ctrl</kbd><kbd>Tab</kbd></span></p>
           <h3>Ver</h3>
           <p><span>Ler, Código, Lado a lado</span><span class="keys"><kbd>Ctrl</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></p>
+          <p><span>Sumário</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></p>
+          <p><span>Imprimir ou PDF</span><span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></p>
           <p><span>Procurar</span><span class="keys"><kbd>Ctrl</kbd><kbd>F</kbd></span></p>
           <p><span>Substituir</span><span class="keys"><kbd>Ctrl</kbd><kbd>H</kbd></span></p>
           <p><span>Seguinte, anterior</span><span class="keys"><kbd>F3</kbd><kbd>Shift</kbd><kbd>F3</kbd></span></p>
@@ -251,5 +283,6 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="app.js"></script>
+  <script src="leitura.js"></script>
 </body>
 </html>

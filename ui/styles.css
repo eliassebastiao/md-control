@@ -43,6 +43,18 @@
   --primary-fg: #ffffff;
   --primary-hover: #2a2a2a;
 
+  /* Conteúdo: cores com significado (código, alertas) */
+  --syn-keyword: #2453c8;
+  --syn-string: #7a4a12;
+  --syn-number: #0f6e66;
+  --syn-comment: #737373;
+  --syn-type: #6b3fa0;
+  --note: #2453c8;
+  --tip: #1d7a46;
+  --important: #6b3fa0;
+  --warning: #9a6200;
+  --caution: #c42b2b;
+
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --negative: #dc2626;
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
@@ -75,6 +87,17 @@
   --primary-bg: #ededed;
   --primary-fg: #141415;
   --primary-hover: #ffffff;
+
+  --syn-keyword: #8aa8f5;
+  --syn-string: #d7b07a;
+  --syn-number: #6cc4b8;
+  --syn-comment: #85858b;
+  --syn-type: #c3a6f0;
+  --note: #8aa8f5;
+  --tip: #6cc48f;
+  --important: #c3a6f0;
+  --warning: #e0b05c;
+  --caution: #f0817f;
 
   --shadow-sm: none;
   --negative: #e5484d;
@@ -109,6 +132,7 @@ button { font: inherit; color: inherit; }
   height: 100vh;
   display: grid;
   grid-template-rows: 48px auto auto 1fr 28px;
+  grid-template-columns: minmax(0, 1fr); /* o conteúdo nunca alarga a janela */
 }
 .bar { grid-row: 1; }
 .tabs { grid-row: 2; }
@@ -446,10 +470,10 @@ kbd {
 
 .preview { overflow: auto; background: var(--surface); scroll-padding-top: 24px; }
 .doc {
-  max-width: 720px;
+  max-width: var(--read-width, 720px);
   margin: 0 auto;
   padding: 48px 40px 96px;
-  font-size: 16px; line-height: 27px;
+  font-size: var(--read-size, 16px); line-height: calc(var(--read-size, 16px) * 1.6875);
   color: var(--text);
   overflow-wrap: break-word;
 }
@@ -512,6 +536,9 @@ kbd {
 .doc th, .doc td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .doc th { font-weight: 500; color: var(--text-2); border-bottom-color: var(--line-2); }
 .doc tr:last-child td { border-bottom: 0; }
+.doc .align-left { text-align: left; }
+.doc .align-center { text-align: center; }
+.doc .align-right { text-align: right; }
 
 .doc .footnote-definition { font-size: 14px; line-height: 22px; color: var(--text-2); display: flex; gap: 8px; margin: 8px 0; }
 .doc .footnote-definition p { margin: 0; }
@@ -519,6 +546,117 @@ kbd {
 .doc sup { font-size: 12px; line-height: 0; }
 
 .doc-empty { color: var(--muted); font-size: 14px; }
+
+/* Botão copiar nos blocos de código */
+.doc pre { position: relative; }
+.doc .copy {
+  position: absolute; top: 8px; right: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 8px;
+  border: 1px solid var(--line-2); border-radius: 6px;
+  background: var(--surface); color: var(--text-2);
+  font: 400 12px/1 var(--font);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease), background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.doc .copy .ic { width: 14px; height: 14px; }
+.doc pre:hover .copy, .doc .copy:focus-visible, .doc .copy.done { opacity: 1; }
+.doc .copy:hover { background: var(--raised); color: var(--text); }
+
+/* Cores nos blocos de código (classes geradas pelo syntect no Rust) */
+.hl-comment { color: var(--syn-comment); font-style: italic; }
+.hl-string, .hl-string .hl-punctuation { color: var(--syn-string); }
+.hl-keyword, .hl-storage { color: var(--syn-keyword); }
+.hl-constant.hl-numeric, .hl-constant.hl-language, .hl-constant.hl-character { color: var(--syn-number); }
+.hl-entity.hl-name.hl-type, .hl-entity.hl-name.hl-class, .hl-support.hl-type, .hl-support.hl-class, .hl-entity.hl-name.hl-tag { color: var(--syn-type); }
+.hl-entity.hl-name.hl-function, .hl-support.hl-function { color: var(--text); font-weight: 500; }
+.hl-entity.hl-other.hl-attribute-name, .hl-support.hl-type.hl-property-name, .hl-meta.hl-mapping.hl-key .hl-string { color: var(--syn-number); }
+.hl-variable.hl-parameter { color: var(--text-2); }
+.hl-comment .hl-punctuation { color: inherit; }
+
+/* Alertas do GitHub: > [!NOTE] */
+.doc .alert { border-left-color: var(--alert); color: var(--text); }
+.doc .alert-title { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--alert); }
+.doc .alert-note { --alert: var(--note); }
+.doc .alert-tip { --alert: var(--tip); }
+.doc .alert-important { --alert: var(--important); }
+.doc .alert-warning { --alert: var(--warning); }
+.doc .alert-caution { --alert: var(--caution); }
+
+/* Fórmulas: TeX em texto até o KaTeX as desenhar */
+.doc .math-inline:not([data-done]), .doc .math-display:not([data-done]) { font: 400 0.9em/1.5 var(--mono); color: var(--code-ink); }
+.doc .math-display { display: block; margin: 0 0 16px; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.doc .math-display:not([data-done]) { text-align: left; white-space: pre-wrap; }
+
+/* Diagramas Mermaid */
+.doc .mermaid { margin: 0 0 16px; display: flex; justify-content: center; overflow-x: auto; }
+.doc .mermaid svg { max-width: 100%; height: auto; }
+.doc .mermaid.bad { display: block; }
+.doc .mermaid-error { font-size: 13px; color: var(--negative); margin: 0 0 8px; }
+
+/* Front matter YAML */
+.doc table.front-matter { margin: 0 0 32px; font-size: 13px; line-height: 20px; color: var(--text-2); }
+.doc table.front-matter th { font: 400 12px/20px var(--mono); color: var(--muted); padding-right: 24px; border-bottom-color: var(--line); }
+.doc table.front-matter td { color: var(--text-2); }
+
+/* ---------- Sumário ---------- */
+
+.toc {
+  display: none; flex: none;
+  width: 240px; overflow: auto;
+  padding: 16px 8px;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+.app[data-empty="false"][data-toc="true"] .toc { display: block; }
+.toc-item {
+  position: relative;
+  display: block; width: 100%;
+  height: 30px; padding: 0 8px 0 12px;
+  border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-2);
+  font-size: 13px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.toc-item.lvl-1 { color: var(--text); }
+.toc-item.lvl-2 { padding-left: 24px; }
+.toc-item.lvl-3 { padding-left: 36px; color: var(--muted); }
+.toc-item:hover { background: var(--raised); color: var(--text); }
+.toc-item.on { color: var(--text); font-weight: 500; }
+.toc-item.on::before {
+  content: ""; position: absolute; left: 2px; top: 7px; bottom: 7px;
+  width: 1px; background: var(--text);
+}
+.toc-none { margin: 4px 12px; font-size: 13px; color: var(--muted); }
+#btnToc[aria-pressed="true"] { background: var(--raised); }
+.app[data-empty="true"] #btnToc { display: none; }
+@media (max-width: 899px) {
+  .toc, #btnToc { display: none !important; }
+}
+
+/* ---------- Letra e largura (barra de estado) ---------- */
+
+.read-wrap { position: relative; display: inline-flex; }
+.app[data-mode="code"] .read-wrap { display: none; }
+.st-btn {
+  height: 22px; padding: 0 6px; margin: 0 -6px;
+  border: 0; border-radius: 4px;
+  background: transparent; color: var(--muted);
+  font: inherit; cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.st-btn:hover, .st-btn[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.read-menu { top: auto; bottom: calc(100% + 8px); width: 208px; font: 400 14px/20px var(--font); }
+.read-menu button[aria-checked="true"] { color: var(--text); font-weight: 500; }
+.read-menu button[aria-checked="false"] { color: var(--text-2); }
+.read-row { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 4px 0 8px; color: var(--text); }
+.read-step { display: inline-flex; align-items: center; gap: 4px; font: 400 13px/1 var(--mono); }
+.read-step #readSize { min-width: 20px; text-align: center; }
+.read-menu .read-step .tb { width: 28px; height: 28px; padding: 0; justify-content: center; font: 400 16px/1 var(--font); }
+.read-step .tb:disabled { opacity: 0.4; cursor: default; background: transparent; }
 
 /* ---------- Arrastar ---------- */
 
@@ -623,6 +761,22 @@ kbd {
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
 ::-webkit-scrollbar-corner, ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Imprimir e PDF ---------- */
+
+@page { margin: 20mm; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .bar, .tabs, .notice, .status, .toc, .editor, .empty, .find, .drop, .toast, .scrim, .doc .copy { display: none !important; }
+  .app { display: block; height: auto; }
+  .stage { display: block; background: none; }
+  .app .preview { display: block !important; overflow: visible; }
+  .doc, .app[data-mode="split"] .doc { max-width: none; padding: 0; font-size: 11pt; line-height: 1.55; color: #000; }
+  .doc pre, .doc table.front-matter { background: none; }
+  .doc pre, .doc blockquote, .doc tr, .doc img, .doc .mermaid, .doc .math-display { break-inside: avoid; }
+  .doc h1, .doc h2, .doc h3, .doc h4 { break-after: avoid; }
+  .doc a { color: inherit; }
+}
 
 @media (max-width: 860px) {
   .doc-path { display: none; }

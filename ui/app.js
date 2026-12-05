@@ -51,6 +51,18 @@ const state = {
 
 let nextId = 1;
 
+/**
+ * Ganchos para os outros scripts da interface (leitura.js).
+ * on("rendered" | "text" | "activate" | "mode", fn)
+ */
+const hooks = {};
+function on(name, fn) { (hooks[name] ||= []).push(fn); }
+function emit(name, ...args) {
+  for (const fn of hooks[name] || []) {
+    try { fn(...args); } catch (e) { console.error(e); }
+  }
+}
+
 /** Um separador: um documento aberto. */
 function makeTab(doc, text, stamp = 0) {
   return {
@@ -79,6 +91,7 @@ function applyTheme(t) {
   document.documentElement.dataset.theme = theme;
   $("themeLabel").textContent = theme === "dark" ? "Tema claro" : "Tema escuro";
   win?.setTheme(t || null).catch(() => {});
+  emit("theme", theme);
 }
 applyTheme(store.get("theme", null));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -192,6 +205,7 @@ function activate(t) {
     syncScroll();
   });
   if (!ui.find.hidden) runFind(false);
+  emit("activate", t);
 }
 
 /** Abre um documento num separador (ou mostra o que já o tem). */
@@ -271,6 +285,7 @@ function showEmpty() {
   updateHeader();
   drawRecent();
   drawDrafts();
+  emit("activate", null);
 }
 
 function cycleTab(dir) {
@@ -339,6 +354,7 @@ function setMode(mode, { keepFocus = false } = {}) {
     ui.preview.focus({ preventScroll: true });
   }
   if (!ui.find.hidden) runFind(false);
+  emit("mode", mode);
 }
 
 /* ---------- Abrir e guardar ---------- */
@@ -537,6 +553,7 @@ async function renderNow() {
   if (!text.trim()) html = '<p class="doc-empty">Documento vazio. Muda para Código para escrever</p>';
   ui.doc.innerHTML = html;
   fixDoc();
+  emit("rendered", t);
   t.html = ui.doc.innerHTML;
   if (!ui.find.hidden && state.mode === "read") runFind(false);
 }
@@ -574,6 +591,7 @@ function fixDoc() {
   for (const img of ui.doc.querySelectorAll("img")) {
     const s = img.getAttribute("src") || "";
     if (s && !isExternal(s) && cur()?.doc.dir && T?.core?.convertFileSrc) {
+      img.dataset.src = s; // o original, para exportar
       img.src = T.core.convertFileSrc(resolveLocal(s));
     }
     img.loading = "lazy";
@@ -764,6 +782,7 @@ function onTextChanged() {
   scheduleDraft();
   if (wasDirty !== isDirty(t)) { updateHeader(); renderTabs(); }
   if (!ui.find.hidden) runFind(false, true);
+  emit("text", t);
 }
 
 ui.src.addEventListener("input", onTextChanged);
@@ -829,23 +848,101 @@ ui.src.addEventListener("keydown", (e) => {
   }
 });
 
-// Rolagem proporcional no modo lado a lado
-let syncing = false;
+/* ---------- Rolagem sincronizada por linha (Lado a lado) ---------- */
+
+// O Rust marca cada bloco de topo com data-line="N" (linha onde começa no texto).
+// Cada lado converte a sua posição numa linha (fraccionária) e o outro vai lá.
+
+/** Posição vertical (px) da linha N (1 = primeira, pode ser fraccionária) no editor. */
+function editorYOfLine(line) {
+  const i = Math.max(0, Math.floor(line) - 1), frac = line - 1 - i;
+  if (ui.app.dataset.wrap === "true") {
+    const row = ui.hl.children[i];
+    if (row) return row.offsetTop + frac * row.offsetHeight;
+  }
+  return PAD + (line - 1) * LINE;
+}
+
+/** Linha (fraccionária) que está na posição vertical y do editor. */
+function editorLineAtY(y) {
+  if (ui.app.dataset.wrap === "true") {
+    const rows = ui.hl.children;
+    let lo = 0, hi = rows.length - 1;
+    if (hi < 0) return 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (rows[mid].offsetTop <= y) lo = mid; else hi = mid - 1;
+    }
+    const r = rows[lo];
+    return lo + 1 + Math.min(1, Math.max(0, (y - r.offsetTop) / Math.max(1, r.offsetHeight)));
+  }
+  return Math.max(1, (y - PAD) / LINE + 1);
+}
+
+/** Blocos marcados da pré-visualização: [{ line, y }] por ordem. */
+function previewAnchors() {
+  const base = ui.preview.getBoundingClientRect().top - ui.preview.scrollTop;
+  const out = [];
+  for (const el of ui.doc.querySelectorAll("[data-line]")) {
+    const line = Number(el.dataset.line);
+    const y = el.getBoundingClientRect().top - base;
+    if (out.length && (line <= out[out.length - 1].line || y < out[out.length - 1].y)) continue;
+    out.push({ line, y });
+  }
+  return out;
+}
+
+/** Interpola entre os blocos: de linha para y (toY = true) ou de y para linha. */
+function mapAnchors(anchors, value, toY) {
+  const from = toY ? "line" : "y", to = toY ? "y" : "line";
+  let lo = 0, hi = anchors.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (anchors[mid][from] <= value) lo = mid; else hi = mid - 1;
+  }
+  const a = anchors[lo], b = anchors[lo + 1];
+  if (value < a[from]) return a[to] * (value / Math.max(1, a[from]));
+  if (!b) {
+    // Depois do último bloco: proporcional até ao fim
+    const endFrom = toY ? state.lineCount + 1 : ui.preview.scrollHeight;
+    const endTo = toY ? ui.preview.scrollHeight : state.lineCount + 1;
+    const r = (value - a[from]) / Math.max(1, endFrom - a[from]);
+    return a[to] + r * (endTo - a[to]);
+  }
+  const r = (value - a[from]) / Math.max(1, b[from] - a[from]);
+  return a[to] + r * (b[to] - a[to]);
+}
+
+let syncing = 0;
+function proportional(a, b) {
+  const r = a.scrollTop / Math.max(1, a.scrollHeight - a.clientHeight);
+  b.scrollTop = r * (b.scrollHeight - b.clientHeight);
+}
+function lockSync() {
+  cancelAnimationFrame(syncing);
+  syncing = requestAnimationFrame(() => requestAnimationFrame(() => (syncing = 0)));
+}
+
 function syncPreviewScroll() {
   if (state.mode !== "split" || syncing) return;
-  const a = ui.src, b = ui.preview;
-  const r = a.scrollTop / Math.max(1, a.scrollHeight - a.clientHeight);
-  syncing = true;
-  b.scrollTop = r * (b.scrollHeight - b.clientHeight);
-  requestAnimationFrame(() => (syncing = false));
+  lockSync();
+  const anchors = previewAnchors();
+  if (!anchors.length) return proportional(ui.src, ui.preview);
+  if (ui.src.scrollTop >= ui.src.scrollHeight - ui.src.clientHeight - 2) {
+    ui.preview.scrollTop = ui.preview.scrollHeight;
+    return;
+  }
+  const line = editorLineAtY(ui.src.scrollTop + PAD);
+  ui.preview.scrollTop = mapAnchors(anchors, line, true) - 16;
 }
+
 ui.preview.addEventListener("scroll", () => {
   if (state.mode !== "split" || syncing) return;
-  const a = ui.preview, b = ui.src;
-  const r = a.scrollTop / Math.max(1, a.scrollHeight - a.clientHeight);
-  syncing = true;
-  b.scrollTop = r * (b.scrollHeight - b.clientHeight);
-  requestAnimationFrame(() => (syncing = false));
+  lockSync();
+  const anchors = previewAnchors();
+  if (!anchors.length) return proportional(ui.preview, ui.src);
+  const line = mapAnchors(anchors, ui.preview.scrollTop + 16, false);
+  ui.src.scrollTop = editorYOfLine(line) - PAD;
 }, { passive: true });
 
 /* ---------- Formatação ---------- */
@@ -1302,6 +1399,9 @@ async function act(name) {
       if (cur()?.doc.path) invoke("reveal_in_explorer", { path: cur().doc.path }).catch((e) => toast(String(e)));
       else toast("Guarda o arquivo primeiro");
       return;
+    case "toc": return toggleToc();
+    case "print": return printDoc();
+    case "export": return exportHtml();
     case "default": return makeDefault();
     case "keys": ui.keys.hidden = false; ui.keys.querySelector("[data-close]").focus(); return;
     case "about": ui.about.hidden = false; ui.about.querySelector("[data-close]").focus(); return;
@@ -1346,7 +1446,8 @@ document.addEventListener("keydown", (e) => {
   const code = e.code;
   const inEditor = document.activeElement === ui.src;
   const map = {
-    o: () => openDialog(),
+    o: () => (e.shiftKey ? act("toc") : openDialog()),
+    p: () => !e.shiftKey && act("print"),
     s: () => (e.shiftKey ? save(cur(), true) : cur() && save()),
     n: () => act(e.shiftKey ? "window" : "new"),
     w: () => closeTab(),
@@ -1479,7 +1580,8 @@ window.addEventListener("beforeunload", () => writeDraft());
 
 /* ---------- Arranque ---------- */
 
-(async function start() {
+// Arranca depois de todos os scripts (leitura.js regista os seus ganchos)
+document.addEventListener("DOMContentLoaded", async function start() {
   ui.app.dataset.mode = state.mode;
   for (const b of document.querySelectorAll(".mode")) b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
   applyEditorPrefs();
@@ -1490,5 +1592,6 @@ window.addEventListener("beforeunload", () => writeDraft());
   try {
     const d = await invoke("initial_file");
     if (d) openTab(d);
+    else emit("start-empty");
   } catch (e) { toast(String(e)); }
-})();
+});
