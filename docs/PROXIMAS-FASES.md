@@ -181,7 +181,17 @@ Especificação original:
 - **Certificado**: **de organização**, em nome de "EZZO Digital". Exige a empresa registada com esse nome exacto (registo comercial, NIF, morada e telefone verificáveis). O Azure Trusted Signing pode não aceitar empresas de Angola; as alternativas são certificados OV da Certum, Sectigo ou SSL.com (chave num token USB ou na nuvem, nunca num arquivo).
 - **Como**: Azure Trusted Signing (~10 USD/mês) ou o certificado OV escolhido. Precisa de identidade verificada e de uma decisão do dono do projecto: **pergunta antes**. No Tauri: `bundle.windows.signCommand` com o `trusted-signing-cli`, ou um passo de assinatura no workflow. Os segredos ficam nos Secrets do GitHub, **nunca** no repositório.
 
-### 5.2 Actualizações automáticas
+### 5.2 Actualizações automáticas — feita, falta a chave
+
+Implementado: `actualizar.rs` (`check_update`, `install_update`), `actualizar.js` (aviso discreto, uma vez por dia, menu ⋯ → Procurar actualizações), `src-tauri/updater.conf.json` (liga `createUpdaterArtifacts` só no workflow, para a compilação local não precisar da chave) e o workflow (assina e gera `latest.json`; anexos sem espaços: `MD-Control_x.y.z_x64-setup.exe`). Testado no preview com o mock (`#update`).
+
+**Para ligar** (o dono do projecto gera a chave; a senha é dele):
+1. `cargo tauri signer generate -w "$env:USERPROFILE\.tauri\md-control.key"` — escolhe uma senha. Guarda a chave privada e a senha num sítio seguro: **sem elas não se podem publicar actualizações**.
+2. No GitHub, Settings → Secrets → Actions: `TAURI_SIGNING_PRIVATE_KEY` (conteúdo do `.key`) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+3. Em `tauri.conf.json`, `plugins.updater`: `pubkey` (conteúdo do `.key.pub`, que é público), `endpoints: ["https://github.com/eliassebastiao/md-control/releases/latest/download/latest.json"]`, `windows.installMode: "passive"`. Sem isto, as actualizações ficam desligadas e o programa funciona normalmente.
+4. A primeira versão com o updater (1.0.0) tem de ser instalada à mão; daí em diante actualiza-se sozinha.
+
+Especificação original:
 
 - **Como**: `tauri-plugin-updater`. `cargo tauri signer generate` cria as chaves: a privada vai para o secret `TAURI_SIGNING_PRIVATE_KEY` e a pública para `tauri.conf.json → plugins.updater.pubkey`. Endpoint: `https://github.com/eliassebastiao/md-control/releases/latest/download/latest.json`. Põe `bundle.createUpdaterArtifacts: true`, e o workflow tem de gerar e publicar o `latest.json` com a assinatura.
 - **Interface**: verificação discreta no arranque (no máximo 1 vez por dia). Se houver versão nova, um aviso na barra `.notice` ("Versão 1.1 disponível · Actualizar") e nunca um diálogo a interromper.

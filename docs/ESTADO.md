@@ -47,6 +47,7 @@ MD Control/
 │   └── src/
 │       ├── main.rs               comandos, janelas, instância única
 │       ├── markdown.rs           Markdown → HTML seguro
+│       ├── actualizar.rs         Fase 5.2: procurar e instalar versões novas (tauri-plugin-updater)
 │       ├── pastas.rs             Fase 4: listar, criar, mudar o nome, Reciclagem, procurar na pasta
 │       └── winshell.rs           registo do Windows, predefinido, recentes, AUMID
 ├── ui/                           interface servida directamente pelo Tauri (sem build)
@@ -55,6 +56,7 @@ MD Control/
 │   ├── app.js                    lógica principal da interface
 │   ├── leitura.js                Fase 3: sumário, letra e largura, imprimir, exportar, copiar, KaTeX, Mermaid
 │   ├── pastas.js                 Fase 4: painel da pasta (árvore, clique direito) e procurar na pasta
+│   ├── actualizar.js             Fase 5.2: aviso de versão nova, uma vez por dia
 │   ├── definicoes.js             Fase 4: janela de Definições, letra do editor, reabrir a sessão
 │   ├── vendor/                   (por criar) katex/ e mermaid/, carregados só quando são precisos
 │   ├── logo-preto.png, logo-branco.png
@@ -69,7 +71,7 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 
 ### Backend (src-tauri/src)
 
-**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`, `trash 5` (Reciclagem), `ignore 0.4` (percorrer pastas respeitando o `.gitignore`), `syntect 5` + `two-face 0.4` (motor `onig`, compilado em C com o MSVC; o `fancy-regex` não suporta a sintaxe da PowerShell). Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
+**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`, `tauri-plugin-updater 2` (ligado só se `tauri.conf.json` tiver `plugins.updater`), `trash 5` (Reciclagem), `ignore 0.4` (percorrer pastas respeitando o `.gitignore`), `syntect 5` + `two-face 0.4` (motor `onig`, compilado em C com o MSVC; o `fancy-regex` não suporta a sintaxe da PowerShell). Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
 
 **Estrutura `Doc`** (devolvida ao JS): `path, name, dir, content (sempre \n), crlf, bom, stamp`. `stamp` = data de modificação em ms × 1000 + (tamanho % 1000). Fica abaixo de 2^53 para o JS não perder precisão.
 
@@ -98,6 +100,8 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 | `create_file(dir, name)`, `create_dir(dir, name)` | Cria vazio (sem extensão junta `.md`); falha se já existir. Nomes verificados segundo as regras do Windows (`CON`, `:` etc.) → caminho novo |
 | `rename_path(path, name)` | Muda o nome na mesma pasta (só maiúsculas/minúsculas é permitido) → caminho novo |
 | `trash_path(path)` | Manda para a Reciclagem (crate `trash`) |
+| `check_update()` | `actualizar.rs`: pergunta ao endpoint se há versão nova → `{version, notes, portable}` ou `null`. Erro se as actualizações não estiverem configuradas. Guarda a actualização em `Pending` |
+| `install_update()` | Transfere, confirma a assinatura, corre o instalador (modo `passive`) e reinicia. Emite `update-progress` (0–100). Portátil = sem `uninstall.exe` ao lado do `.exe` |
 | `search_dir(path, query, case)` | `async`, numa thread à parte. Respeita o `.gitignore`, só arquivos Markdown até 2 MB, pára aos 1000 → `{hits: [{path, rel, line, col, at, len, text}], files, truncated}`. `col` = coluna na linha, `at` = início dentro de `text` (pedaço à volta), ambos em caracteres |
 | `shell_status()` | `{supported, registered, is_default, machine}` |
 | `shell_register(enable)` | Regista/remove o programa no HKCU (versão portátil) |
@@ -141,7 +145,8 @@ Um único arquivo, por secções (procura pelos comentários `/* ---------- ... 
 - **leitura.js** (Fase 3): sumário (`parseHeadings` lê o texto, ignora blocos de código e front matter; liga-se aos títulos da pré-visualização pelo `data-line`), letra e largura (`--read-size`, `--read-width`), `printDoc()` (imprime sempre em claro, `@media print`), `exportHtml()` (o CSS vem de `docCss()`, as regras de `.doc` de styles.css), botão Copiar, KaTeX (`.math-inline`, `.math-display`) e Mermaid (`code.language-mermaid`) carregados de `ui/vendor` só quando há fórmulas ou diagramas. Uma falha a carregar fica lembrada e o texto original fica visível.
 - **pastas.js** (Fase 4): painel `.side` à esquerda (`Ctrl Shift E`). A pasta de topo é a do arquivo activo e mantém-se enquanto o arquivo activo estiver dentro dela (o botão ↑ sobe uma pasta). Cada pasta lê-se com `list_dir` só quando se abre; ao voltar à janela, a árvore lê-se outra vez. Nomes novos e mudanças de nome escrevem-se no próprio painel (`askName`). `movePaths()` actualiza separadores, rascunhos, recentes e pastas abertas depois de mudar o nome. Apagar fecha os separadores sem alterações e marca os outros como apagados. **Procurar na pasta** (`Ctrl Shift F`): `search_dir` 300 ms depois de escrever; clicar abre o arquivo, selecciona o resultado no editor e, no modo Ler, rola até ele e marca-o com `::highlight(jump)`.
 - **definicoes.js** (Fase 4): janela Definições (`Ctrl ,`). A letra do editor muda `LINE` (em `app.js`) e as variáveis `--ed-size` / `--ed-line`, usadas por `.hl`, `#src`, números e linha actual. As outras janelas recebem as mudanças pelo evento `storage`. **Sessão**: só a janela `main` guarda `session` = `{paths, active, mode}` a cada mudança e a reabre no `start-empty` (se `reopen`), pela mesma ordem, sem avisar dos arquivos que já não existem.
-- **Preferências** em `localStorage`: `theme`, `mode`, `startMode` (`last` | `read` | `code`), `wrap`, `spell`, `edSize`, `eolNew` (`crlf` | `lf`), `reopen`, `session`, `recent`, `noticeDismissed`, `toc`, `readSize`, `readWidth`, `side`, `sideRoot`, `sideOpen`.
+- **actualizar.js** (Fase 5.2): na janela `main`, 5 s depois de arrancar e no máximo uma vez por dia (`updChecked`), chama `check_update`. Versão nova → aviso `#updNotice` na barra `.notices` (por baixo dos separadores). "Agora não" guarda `updSkip` = versão. Antes de instalar, pede para guardar as alterações. Menu ⋯ → Procurar actualizações (manual, avisa sempre).
+- **Preferências** em `localStorage`: `theme`, `mode`, `startMode` (`last` | `read` | `code`), `wrap`, `spell`, `edSize`, `eolNew` (`crlf` | `lf`), `reopen`, `session`, `recent`, `noticeDismissed`, `toc`, `readSize`, `readWidth`, `side`, `sideRoot`, `sideOpen`, `updChecked`, `updSkip`.
 - **Atalhos**: um único `keydown` em `document` (secção "Atalhos"). Os de formatação só funcionam com o foco no editor. Usa `e.code` para `Ctrl Shift 7/8/9` (teclado português).
 
 ### Segurança

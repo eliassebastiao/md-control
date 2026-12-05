@@ -17,8 +17,8 @@ Descarrega a versão mais recente em **[Releases](https://github.com/eliassebast
 
 | Arquivo | Para quê |
 | --- | --- |
-| `MD Control_x.y.z_x64-setup.exe` | Instalador. Regista o programa no Windows |
-| `MD Control_x.y.z_x64_portatil.zip` | Versão portátil, sem instalar. Corre a partir de uma pen ou pasta |
+| `MD-Control_x.y.z_x64-setup.exe` | Instalador. Regista o programa no Windows e actualiza-se sozinho |
+| `MD-Control_x.y.z_x64_portatil.zip` | Versão portátil, sem instalar. Corre a partir de uma pen ou pasta |
 
 O instalador pergunta se instalas **só para ti** (não pede administrador) ou **para todos os utilizadores** do computador.
 
@@ -70,6 +70,7 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 - **Painel da pasta** (`Ctrl Shift E`): a árvore da pasta do arquivo, só com pastas e Markdown. Clique direito: Novo arquivo, Nova pasta, Mudar o nome, Mostrar no Explorador, Apagar (vai para a Reciclagem)
 - **Procurar na pasta** (`Ctrl Shift F`): todos os arquivos Markdown da pasta, respeitando o `.gitignore`. Os resultados agrupam-se por arquivo; um clique abre-o na linha
 - **Definições** (`Ctrl ,`): tema, modo ao abrir, fins de linha dos arquivos novos, letra do editor, quebra de linha, ortografia, aviso de predefinido
+- **Actualizações**: no arranque (no máximo uma vez por dia) o programa vê se há versão nova e mostra um aviso discreto. **Actualizar** transfere, confirma a assinatura e instala; a versão portátil abre a página das versões. Também em **⋯ → Procurar actualizações**
 - **Reabre os arquivos da última vez** ao abrir o programa sem arquivo (pode desligar-se nas Definições)
 
 **Integração com o Windows**
