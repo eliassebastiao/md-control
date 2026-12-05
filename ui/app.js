@@ -1404,6 +1404,8 @@ async function act(name) {
       return;
     case "toc": return toggleToc();
     case "side": return toggleSide();
+    case "chat": return toggleChat();
+    case "provider": return openProvider();
     case "searchdir": return openSearchDir();
     case "settings": return openSettings();
     case "update": return checkUpdate(true);
@@ -1439,6 +1441,7 @@ document.addEventListener("keydown", (e) => {
     if (!ui.about.hidden) { ui.about.hidden = true; return; }
     if (!ui.keys.hidden) { ui.keys.hidden = true; return; }
     if (!ui.settings.hidden) { ui.settings.hidden = true; return; }
+    if (!$("iaProv").hidden) { $("iaProv").hidden = true; return; }
     if (!ui.find.hidden) { closeFind(); if (state.mode !== "read") ui.src.focus(); return; }
     return;
   }
@@ -1486,6 +1489,7 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.shiftKey && (k === "e" || code === "KeyE")) map[k] = () => act("side");
+  if (e.shiftKey && (k === "a" || code === "KeyA")) map[k] = () => act("chat");
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 
@@ -1497,15 +1501,19 @@ webview?.onDragDropEvent(async (e) => {
   const p = e.payload;
   if (p.type === "enter") {
     const imgs = (p.paths || []).length && (p.paths || []).every((f) => IMG_RE.test(f));
-    ui.dropText.textContent = imgs && cur()?.doc.path ? "Larga para inserir a imagem" : "Larga para abrir";
+    ui.drop.dataset.text = imgs && cur()?.doc.path ? "Larga para inserir a imagem" : "Larga para abrir";
+    ui.dropText.textContent = ui.drop.dataset.text;
     ui.drop.hidden = false;
   } else if (p.type === "over") {
     ui.drop.hidden = false;
+    ui.dropText.textContent = overChat(p.position) ? "Larga para juntar à conversa" : ui.drop.dataset.text || "Larga para abrir";
   } else if (p.type === "leave") {
     ui.drop.hidden = true;
   } else if (p.type === "drop") {
     ui.drop.hidden = true;
     const files = p.paths || [];
+    // Imagens largadas em cima do assistente vão para a conversa
+    if (overChat(p.position) && files.some((f) => IMG_RE.test(f))) { emit("chat-drop", files.filter((f) => IMG_RE.test(f))); return; }
     const images = files.filter((f) => IMG_RE.test(f));
     const docs = files.filter((f) => !IMG_RE.test(f));
     for (const f of docs) await openPath(f);

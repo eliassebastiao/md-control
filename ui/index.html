@@ -37,6 +37,10 @@
       <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
       <symbol id="i-toc" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M8 18h12"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
       <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
       <symbol id="i-parent" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
@@ -59,6 +63,7 @@
       </nav>
 
       <div class="actions">
+        <button class="btn icon" id="btnChat" title="Assistente (Ctrl Shift A)" aria-pressed="false"><svg class="ic"><use href="#i-chat"/></svg></button>
         <button class="btn icon" id="btnSide" title="Pasta (Ctrl Shift E)" aria-pressed="false"><svg class="ic"><use href="#i-side"/></svg></button>
         <button class="btn icon" id="btnToc" title="Sumário (Ctrl Shift O)" aria-pressed="false"><svg class="ic"><use href="#i-toc"/></svg></button>
         <button class="btn icon" id="btnFind" title="Procurar (Ctrl F)"><svg class="ic"><use href="#i-search"/></svg></button>
@@ -78,6 +83,7 @@
             <button role="menuitem" data-act="print">Imprimir ou PDF<span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></button>
             <button role="menuitem" data-act="export">Exportar HTML</button>
             <div class="sep"></div>
+            <button role="menuitem" data-act="chat" aria-checked="false" id="miChat">Assistente<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>A</kbd></span></button>
             <button role="menuitem" data-act="side" aria-checked="false" id="miSide">Pasta<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span></button>
             <button role="menuitem" data-act="toc" aria-checked="false" id="miToc">Sumário<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></button>
             <button role="menuitem" data-act="wrap" aria-checked="false" id="miWrap">Quebra de linha<span class="keys"><kbd>Alt</kbd><kbd>Z</kbd></span></button>
@@ -85,6 +91,7 @@
             <button role="menuitem" data-act="theme"><span id="themeLabel">Tema escuro</span></button>
             <div class="sep"></div>
             <button role="menuitem" data-act="default" id="miDefault" hidden>Tornar predefinido para .md</button>
+            <button role="menuitem" data-act="provider">Provedor de IA</button>
             <button role="menuitem" data-act="settings">Definições<span class="keys"><kbd>Ctrl</kbd><kbd>,</kbd></span></button>
             <button role="menuitem" data-act="update">Procurar actualizações</button>
             <button role="menuitem" data-act="keys">Atalhos de teclado</button>
@@ -259,6 +266,55 @@
   <!-- Menu do painel de arquivos (clique direito) -->
   <div class="menu ctx" id="sideMenu" role="menu" hidden></div>
 
+  <!-- Assistente: chat flutuante -->
+  <section class="chat" id="chat" aria-label="Assistente" hidden>
+    <header class="chat-head" id="chatHead">
+      <div class="chat-title"><span>Assistente</span><button class="chat-model" id="chatModel" title="Provedor de IA"></button></div>
+      <button class="btn sm icon quiet" id="chatPastBtn" title="Conversas" aria-pressed="false"><svg class="ic"><use href="#i-history"/></svg></button>
+      <button class="btn sm icon quiet" id="chatNew" title="Nova conversa"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button class="btn sm icon quiet" id="chatClose" title="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <div class="chat-past" id="chatPast" hidden></div>
+    <form class="chat-form" id="chatForm">
+      <div class="chat-att" id="chatAtt" hidden></div>
+      <textarea id="chatInput" rows="1" placeholder="Pede ao assistente" aria-label="Mensagem para o assistente"></textarea>
+      <div class="chat-bar">
+        <button type="button" class="btn sm icon quiet" id="chatImg" title="Juntar imagens"><svg class="ic"><use href="#i-image"/></svg></button>
+        <input type="file" id="chatFile" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+        <span class="chat-ctx" id="chatCtx"></span>
+        <button type="submit" class="btn sm icon primary" id="chatSend" title="Enviar (Enter)" aria-label="Enviar"><svg class="ic"><use href="#i-send"/></svg></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Provedor de IA -->
+  <div class="scrim" id="iaProv" hidden>
+    <div class="dialog prov" role="dialog" aria-modal="true" aria-labelledby="provTitle">
+      <h2 id="provTitle">Provedor de IA</h2>
+      <p class="small">Qualquer fornecedor compatível com a API da OpenAI. A chave fica no Cofre do Windows, só neste computador</p>
+      <div class="prov-presets" id="provPresets" role="group" aria-label="Fornecedor">
+        <button data-p="openai">OpenAI</button><button data-p="anthropic">Anthropic</button><button data-p="openrouter">OpenRouter</button><button data-p="gemini">Gemini</button><button data-p="ollama">Ollama</button><button data-p="custom">Outro</button>
+      </div>
+      <label class="field"><span>Endereço da API</span><input id="provUrl" spellcheck="false" autocomplete="off" placeholder="https://api.exemplo.com/v1"></label>
+      <label class="field"><span>Chave</span><input id="provKey" type="password" spellcheck="false" autocomplete="off"></label>
+      <div class="field"><span>Modelo</span>
+        <div class="prov-model">
+          <input id="provModel" spellcheck="false" autocomplete="off" placeholder="Escreve ou procura" aria-label="Modelo">
+          <button class="btn" id="provFind">Procurar modelos</button>
+        </div>
+        <div class="prov-list" id="provList" role="listbox" aria-label="Modelos" hidden></div>
+      </div>
+      <p class="prov-msg" id="provMsg" role="status"></p>
+      <div class="dialog-actions">
+        <button class="btn quiet" id="provForget" hidden>Apagar chave</button>
+        <span class="push"></span>
+        <button class="btn" data-close>Cancelar</button>
+        <button class="btn primary" id="provSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Definições -->
   <div class="scrim" id="settings" hidden>
     <div class="dialog settings" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -307,6 +363,7 @@
           <p><span>Separador seguinte</span><span class="keys"><kbd>Ctrl</kbd><kbd>Tab</kbd></span></p>
           <h3>Ver</h3>
           <p><span>Ler, Código, Lado a lado</span><span class="keys"><kbd>Ctrl</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></p>
+          <p><span>Assistente</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>A</kbd></span></p>
           <p><span>Pasta</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span></p>
           <p><span>Sumário</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></p>
           <p><span>Imprimir ou PDF</span><span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></p>
@@ -355,5 +412,6 @@
   <script src="pastas.js"></script>
   <script src="definicoes.js"></script>
   <script src="actualizar.js"></script>
+  <script src="agente.js"></script>
 </body>
 </html>

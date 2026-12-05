@@ -344,17 +344,20 @@ function movePaths(old, path) {
   updateHeader();
 }
 
-async function trashNode(n) {
-  const path = n.dataset.path, name = baseName(path), isDir = !!n.dataset.dir;
+function trashNode(n) { return trashPath(n.dataset.path, !!n.dataset.dir).catch(() => false); }
+
+/** Manda para a Reciclagem depois de confirmar. Devolve true se apagou (também usado pelo assistente). */
+async function trashPath(path, isDir) {
+  const name = baseName(path);
   const r = await dialog(`Apagar ${name}?`,
     isDir ? "A pasta e tudo o que tem vão para a Reciclagem" : "O arquivo vai para a Reciclagem, de onde o podes recuperar", [
       { id: "cancel", label: "Cancelar" },
       { id: "trash", label: "Apagar", primary: true },
     ]);
-  if (r !== "trash") return;
+  if (r !== "trash") return false;
   try {
     await invoke("trash_path", { path });
-  } catch (e) { toast(String(e)); return; }
+  } catch (e) { toast(String(e)); throw e; }
   // Separadores desse arquivo: fecham se não tiverem alterações; os outros ficam marcados
   for (const t of [...state.tabs]) {
     if (!t.doc.path || !isUnder(t.doc.path, path)) continue;
@@ -365,6 +368,7 @@ async function trashNode(n) {
   updateHeader();
   toast(`${name} foi para a Reciclagem`);
   await refreshTree();
+  return true;
 }
 
 /* ---------- Menu do clique direito ---------- */
