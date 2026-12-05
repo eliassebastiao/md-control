@@ -86,6 +86,7 @@
             <div class="sep"></div>
             <button role="menuitem" data-act="default" id="miDefault" hidden>Tornar predefinido para .md</button>
             <button role="menuitem" data-act="settings">Definições<span class="keys"><kbd>Ctrl</kbd><kbd>,</kbd></span></button>
+            <button role="menuitem" data-act="update">Procurar actualizações</button>
             <button role="menuitem" data-act="keys">Atalhos de teclado</button>
             <button role="menuitem" data-act="about">Sobre o MD Control</button>
           </div>
@@ -98,10 +99,19 @@
       <button class="tab-new" data-act="new" title="Novo arquivo (Ctrl N)" aria-label="Novo arquivo"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
 
+    <div class="notices">
     <div class="notice" id="notice" hidden>
       <span id="noticeText">Os arquivos .md ainda abrem noutro programa</span>
       <button class="btn sm" id="noticeGo">Abrir sempre com o MD Control</button>
       <button class="btn sm icon quiet" id="noticeClose" title="Agora não" aria-label="Agora não"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <!-- Versão nova -->
+    <div class="notice" id="updNotice" hidden>
+      <span id="updText"></span>
+      <button class="btn sm" id="updGo">Actualizar</button>
+      <button class="btn sm icon quiet" id="updClose" title="Agora não" aria-label="Agora não"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
     </div>
 
     <main class="stage" id="stage">
@@ -344,5 +354,6 @@
   <script src="leitura.js"></script>
   <script src="pastas.js"></script>
   <script src="definicoes.js"></script>
+  <script src="actualizar.js"></script>
 </body>
 </html>

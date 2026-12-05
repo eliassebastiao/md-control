@@ -1,6 +1,7 @@
 // Sem janela de consola no Windows em modo release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actualizar;
 mod markdown;
 mod pastas;
 mod winshell;
@@ -761,7 +762,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Windows::default())
+        .manage(actualizar::Pending::default())
         .setup(|app| {
+            actualizar::init(app.handle())?;
             let state = app.state::<Windows>();
             state.docs.lock().unwrap().insert("main".into(), Vec::new());
             *state.last_focused.lock().unwrap() = Some("main".into());
@@ -809,7 +812,9 @@ fn main() {
             create_dir,
             rename_path,
             trash_path,
-            search_dir
+            search_dir,
+            actualizar::check_update,
+            actualizar::install_update
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o MD Control");

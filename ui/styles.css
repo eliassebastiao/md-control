@@ -136,7 +136,7 @@ button { font: inherit; color: inherit; }
 }
 .bar { grid-row: 1; }
 .tabs { grid-row: 2; }
-.notice { grid-row: 3; }
+.notices { grid-row: 3; }
 .stage { grid-row: 4; }
 .status { grid-row: 5; }
 
@@ -265,7 +265,7 @@ kbd {
   color: var(--text-2);
   font-size: 13px;
 }
-.notice #noticeText { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notice #noticeText, .notice #updText { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
 .btn.sm.icon { width: 28px; padding: 0; }
 .btn.quiet { border-color: transparent; background: transparent; box-shadow: none; }

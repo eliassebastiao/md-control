@@ -1406,6 +1406,7 @@ async function act(name) {
     case "side": return toggleSide();
     case "searchdir": return openSearchDir();
     case "settings": return openSettings();
+    case "update": return checkUpdate(true);
     case "print": return printDoc();
     case "export": return exportHtml();
     case "default": return makeDefault();

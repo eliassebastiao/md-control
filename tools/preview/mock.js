@@ -105,9 +105,17 @@
       for (const k of [...fs.keys()]) if (k === old || k.startsWith(old + "\\")) fs.delete(k);
     },
     search_dir: ({ path, query, case: cs }) => search(path, query, cs),
+    // #update no endereço: há uma versão nova; #portatil: versão portátil
+    check_update: () => (location.hash.includes("update") ? { version: "1.0.0", notes: "Notas", portable: location.hash.includes("portatil") } : null),
+    install_update: async () => {
+      for (const p of [20, 60, 100]) { await new Promise((r) => setTimeout(r, 300)); listeners["update-progress"]?.({ payload: p }); }
+      fail("Simulação: o instalador não corre no navegador");
+    },
   };
 
+  const listeners = {};
   window.__TAURI__ = {
+    event: { listen: (name, fn) => { listeners[name] = fn; return Promise.resolve(noop); } },
     window: { getCurrentWindow: () => win },
     webview: { getCurrentWebview: () => ({ onDragDropEvent: noop }) },
     webviewWindow: { getCurrentWebviewWindow: () => ({ label: "main", listen: noop }) },
