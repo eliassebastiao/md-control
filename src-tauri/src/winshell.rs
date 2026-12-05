@@ -72,7 +72,8 @@ mod imp {
     fn notify_assoc_changed() {
         unsafe {
             windows_sys::Win32::UI::Shell::SHChangeNotify(
-                windows_sys::Win32::UI::Shell::SHCNE_ASSOCCHANGED,
+                // SHCNE_ASSOCCHANGED é u32, mas a função recebe i32 (0x0800_0000 cabe)
+                windows_sys::Win32::UI::Shell::SHCNE_ASSOCCHANGED as i32,
                 windows_sys::Win32::UI::Shell::SHCNF_IDLIST,
                 std::ptr::null(),
                 std::ptr::null(),
