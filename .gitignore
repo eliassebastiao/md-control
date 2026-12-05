@@ -2,3 +2,7 @@
 /src-tauri/gen/
 /Claude outputs/
 /.commit-msg
+/.commits/
+/tools/preview/preview.html
+/tools/preview/shots/
+__pycache__/
