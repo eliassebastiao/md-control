@@ -173,10 +173,13 @@ Especificação original:
 
 ## Fase 5 — Distribuição (versão 1.0)
 
+**Decisões do dono do projecto (5 Dez 2026)**: a primeira versão pública é a **1.0.0**, assinada. O editor e a assinatura ficam em nome da **EZZO Digital** (sem nomes pessoais; já está em `tauri.conf.json`, `Cargo.toml` e `LICENSE`). Mudar para 1.0.0 só quando a versão assinada estiver pronta a publicar, nos três sítios do costume.
+
 ### 5.1 Assinatura digital
 
-- **Porquê**: sem assinatura o Windows mostra "O Windows protegeu o seu PC" (SmartScreen).
-- **Como**: Azure Trusted Signing (~10 USD/mês). Precisa de conta Azure, de identidade verificada e de uma decisão do dono do projecto: **pergunta antes**. No Tauri: `bundle.windows.signCommand` com o `trusted-signing-cli`, ou um passo de assinatura no workflow. Os segredos ficam nos Secrets do GitHub, **nunca** no repositório.
+- **Porquê**: sem assinatura o Windows mostra "O Windows protegeu o seu PC" (SmartScreen). A assinatura não tira o aviso logo: a reputação ganha-se com as transferências.
+- **Certificado**: **de organização**, em nome de "EZZO Digital". Exige a empresa registada com esse nome exacto (registo comercial, NIF, morada e telefone verificáveis). O Azure Trusted Signing pode não aceitar empresas de Angola; as alternativas são certificados OV da Certum, Sectigo ou SSL.com (chave num token USB ou na nuvem, nunca num arquivo).
+- **Como**: Azure Trusted Signing (~10 USD/mês) ou o certificado OV escolhido. Precisa de identidade verificada e de uma decisão do dono do projecto: **pergunta antes**. No Tauri: `bundle.windows.signCommand` com o `trusted-signing-cli`, ou um passo de assinatura no workflow. Os segredos ficam nos Secrets do GitHub, **nunca** no repositório.
 
 ### 5.2 Actualizações automáticas
 
