@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod markdown;
+mod pastas;
 mod winshell;
 
 use serde::Serialize;
@@ -676,6 +677,41 @@ fn embed_images(html: &str, dir: &Path) -> (String, u32) {
     (out, skipped)
 }
 
+// --- Painel de arquivos e procura na pasta ---------------------------------
+
+#[tauri::command]
+fn list_dir(path: String) -> Result<Vec<pastas::Entry>, String> {
+    pastas::list_dir(Path::new(&path))
+}
+
+#[tauri::command]
+fn create_file(dir: String, name: String) -> Result<String, String> {
+    pastas::create_file(Path::new(&dir), &name).map(|p| p.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn create_dir(dir: String, name: String) -> Result<String, String> {
+    pastas::create_dir(Path::new(&dir), &name).map(|p| p.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn rename_path(path: String, name: String) -> Result<String, String> {
+    pastas::rename_path(Path::new(&path), &name).map(|p| p.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn trash_path(path: String) -> Result<(), String> {
+    pastas::trash_path(Path::new(&path))
+}
+
+/// Procura numa thread à parte, para a janela não parar.
+#[tauri::command]
+async fn search_dir(path: String, query: String, case: bool) -> Result<pastas::Search, String> {
+    tauri::async_runtime::spawn_blocking(move || pastas::search_dir(Path::new(&path), &query, case))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn reveal_in_explorer(path: String) -> Result<(), String> {
     tauri_plugin_opener::reveal_item_in_dir(path).map_err(|e| e.to_string())
@@ -767,7 +803,13 @@ fn main() {
             export_html,
             shell_status,
             shell_register,
-            open_default_apps
+            open_default_apps,
+            list_dir,
+            create_file,
+            create_dir,
+            rename_path,
+            trash_path,
+            search_dir
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o MD Control");
