@@ -12,7 +12,7 @@ O código das versões 0.1–0.3 **nunca foi compilado**. Antes de funcionalidad
 
 ### 0.1 Compilar — feito (5 Dez 2026)
 
-`cargo build`, `cargo clippy` e `cargo test` sem erros nem avisos. Só havia um erro: `SHChangeNotify` recebe o evento em `i32`. O `Cargo.lock` está no repositório. Falta correr `cargo tauri build` (instalador) e o GitHub Actions. A tabela abaixo fica como referência histórica.
+`cargo build`, `cargo clippy` e `cargo test` sem erros nem avisos. Só havia um erro: `SHChangeNotify` recebe o evento em `i32`. O `Cargo.lock` está no repositório. `cargo tauri build` também funciona: gera `MD Control_0.4.0_x64-setup.exe` (4,4 MB) com o `hooks.nsh`, a língua portuguesa e o modo `both` aceites pelo NSIS. Falta o GitHub Actions. A tabela abaixo fica como referência histórica.
 
 No Windows com Rust (`cargo install tauri-cli --version "^2" --locked`) ou pelo GitHub Actions (push para `main`):
 
