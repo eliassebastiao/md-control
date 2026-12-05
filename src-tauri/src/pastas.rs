@@ -37,8 +37,10 @@ pub struct Hit {
     pub rel: String,
     /// Linha, a contar de 1.
     pub line: u32,
-    /// Coluna em caracteres, a contar de 0, dentro de `text`.
+    /// Coluna na linha, em caracteres, a contar de 0.
     pub col: u32,
+    /// Onde o resultado começa dentro de `text`, em caracteres.
+    pub at: u32,
     /// Comprimento do resultado em caracteres.
     pub len: u32,
     /// A linha (ou o pedaço dela à volta do resultado).
@@ -97,7 +99,7 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, String> {
 fn check_name(name: &str) -> Result<&str, String> {
     let name = name.trim();
     if name.is_empty() {
-        return Err("O nome não pode ficar vazio.".into());
+        return Err("O nome não pode ficar vazio".into());
     }
     if let Some(c) = name.chars().find(|c| {
         matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control()
@@ -105,10 +107,10 @@ fn check_name(name: &str) -> Result<&str, String> {
         return Err(format!("O nome não pode ter o carácter {c}"));
     }
     if name.ends_with('.') {
-        return Err("O nome não pode acabar em ponto.".into());
+        return Err("O nome não pode acabar em ponto".into());
     }
     if name == "." || name == ".." {
-        return Err("Esse nome não é válido.".into());
+        return Err("Esse nome não é válido".into());
     }
     let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
     let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
@@ -116,7 +118,7 @@ fn check_name(name: &str) -> Result<&str, String> {
             && stem.len() == 4
             && stem.as_bytes()[3].is_ascii_digit());
     if reserved {
-        return Err(format!("O Windows reserva o nome {stem}."));
+        return Err(format!("O Windows reserva o nome {stem}"));
     }
     Ok(name)
 }
@@ -133,7 +135,7 @@ pub fn create_file(dir: &Path, name: &str) -> Result<PathBuf, String> {
         .create_new(true)
         .open(&path)
         .map_err(|e| match e.kind() {
-            std::io::ErrorKind::AlreadyExists => "Já existe um arquivo com esse nome.".to_string(),
+            std::io::ErrorKind::AlreadyExists => "Já existe um arquivo com esse nome".to_string(),
             _ => format!("Não foi possível criar o arquivo: {e}"),
         })?;
     Ok(path)
@@ -143,7 +145,7 @@ pub fn create_dir(dir: &Path, name: &str) -> Result<PathBuf, String> {
     let name = check_name(name)?;
     let path = dir.join(name);
     fs::create_dir(&path).map_err(|e| match e.kind() {
-        std::io::ErrorKind::AlreadyExists => "Já existe uma pasta com esse nome.".to_string(),
+        std::io::ErrorKind::AlreadyExists => "Já existe uma pasta com esse nome".to_string(),
         _ => format!("Não foi possível criar a pasta: {e}"),
     })?;
     Ok(path)
@@ -154,13 +156,13 @@ pub fn rename_path(path: &Path, new_name: &str) -> Result<PathBuf, String> {
     let new_name = check_name(new_name)?;
     let parent = path
         .parent()
-        .ok_or_else(|| "Não é possível mudar o nome desta pasta.".to_string())?;
+        .ok_or_else(|| "Não é possível mudar o nome desta pasta".to_string())?;
     let target = parent.join(new_name);
     let old_name = path.file_name().map(|n| n.to_string_lossy().into_owned());
     // Mudar só maiúsculas e minúsculas é permitido: no Windows é o mesmo arquivo.
     let same = old_name.is_some_and(|o| o.eq_ignore_ascii_case(new_name));
     if target.exists() && !same {
-        return Err("Já existe um arquivo ou pasta com esse nome.".into());
+        return Err("Já existe um arquivo ou pasta com esse nome".into());
     }
     fs::rename(path, &target).map_err(|e| format!("Não foi possível mudar o nome: {e}"))?;
     Ok(target)
@@ -169,7 +171,7 @@ pub fn rename_path(path: &Path, new_name: &str) -> Result<PathBuf, String> {
 /// Manda para a Reciclagem (não apaga de vez).
 pub fn trash_path(path: &Path) -> Result<(), String> {
     if !path.exists() {
-        return Err("O arquivo já não existe.".into());
+        return Err("O arquivo já não existe".into());
     }
     trash::delete(path).map_err(|e| format!("Não foi possível mandar para a Reciclagem: {e}"))
 }
@@ -232,7 +234,7 @@ pub fn search_dir(root: &Path, query: &str, case: bool) -> Result<Search, String
         return Ok(res);
     }
     if !root.is_dir() {
-        return Err("A pasta já não existe.".into());
+        return Err("A pasta já não existe".into());
     }
     let q: Vec<char> = query.chars().map(|c| fold(c, case)).collect();
     let walker = ignore::WalkBuilder::new(root)
@@ -245,7 +247,7 @@ pub fn search_dir(root: &Path, query: &str, case: bool) -> Result<Search, String
                 || !e.file_type().is_some_and(|t| t.is_dir())
                 || !skip_dir(&e.file_name().to_string_lossy())
         })
-        .sort_by_file_path(|a, b| a.cmp(b))
+        .sort_by_file_name(|a, b| a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()))
         .build();
 
     for entry in walker.filter_map(|e| e.ok()) {
@@ -280,7 +282,8 @@ pub fn search_dir(root: &Path, query: &str, case: bool) -> Result<Search, String
                     path: path.to_string_lossy().into_owned(),
                     rel: rel.clone(),
                     line: n as u32 + 1,
-                    col: at as u32,
+                    col: col as u32,
+                    at: at as u32,
                     len: q.len() as u32,
                     text: snip,
                 });
@@ -376,12 +379,13 @@ mod tests {
         assert_eq!(r.hits.len(), 4);
         assert!(!r.truncated);
         let h = &r.hits[1];
-        assert_eq!((h.line, h.col, h.len), (3, 2, 5));
+        assert_eq!((h.line, h.col, h.at, h.len), (3, 4, 2, 5));
         assert_eq!(h.text, "o mundo é grande, mundo");
         assert_eq!(
             r.hits[3].rel,
             Path::new("sub").join("b.markdown").to_string_lossy()
         );
+        assert_eq!((r.hits[2].col, r.hits[2].at), (20, 18));
         assert_eq!(r.hits[3].col, 0);
 
         let r = search_dir(&d, "Mundo", true).unwrap();

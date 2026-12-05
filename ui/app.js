@@ -16,11 +16,11 @@ const ui = {
   recentBox: $("recentBox"), recentList: $("recentList"), draftBox: $("draftBox"), draftList: $("draftList"),
   notice: $("notice"), noticeText: $("noticeText"), noticeGo: $("noticeGo"),
   drop: $("drop"), dropText: $("dropText"), toast: $("toast"),
-  dlg: $("dlg"), about: $("about"), keys: $("keys"),
+  dlg: $("dlg"), about: $("about"), keys: $("keys"), settings: $("settings"),
   find: $("find"), findInput: $("findInput"), replaceInput: $("replaceInput"), findCount: $("findCount"),
 };
 
-const LINE = 20;           // altura de linha do editor
+let LINE = 20;             // altura de linha do editor (muda com o tamanho da letra)
 const PAD = 16;            // padding superior do editor
 const MAX_HL_CHARS = 600_000;
 const MAX_HL_LINES = 12_000;
@@ -41,7 +41,8 @@ const store = {
 const state = {
   tabs: [],            // separadores abertos
   active: null,        // separador visível
-  mode: store.get("mode", "read"),
+  // Modo inicial: o último usado, ou o escolhido nas Definições
+  mode: store.get("startMode", "last") === "last" ? store.get("mode", "read") : store.get("startMode", "read"),
   wrap: store.get("wrap", false),
   spell: store.get("spell", false),
   renderTimer: 0,
@@ -53,7 +54,7 @@ let nextId = 1;
 
 /**
  * Ganchos para os outros scripts da interface (leitura.js).
- * on("rendered" | "text" | "activate" | "mode", fn)
+ * on("rendered" | "text" | "activate" | "mode" | "theme" | "tabs" | "start-empty", fn)
  */
 const hooks = {};
 function on(name, fn) { (hooks[name] ||= []).push(fn); }
@@ -239,7 +240,8 @@ function openTab(d, { activateIt = true } = {}) {
 function newDoc(text = "", draftKey = null) {
   state.untitled++;
   const name = state.untitled === 1 ? "Sem título.md" : `Sem título ${state.untitled}.md`;
-  const t = makeTab({ path: null, name, dir: cur()?.doc.dir || "", crlf: true, bom: false }, "");
+  const crlf = store.get("eolNew", "crlf") !== "lf";
+  const t = makeTab({ path: null, name, dir: cur()?.doc.dir || "", crlf, bom: false }, "");
   if (draftKey) t.draftKey = draftKey;
   t.text = text;
   const a = cur();
@@ -318,6 +320,7 @@ function renderTabs() {
 
 function syncWindowDocs() {
   invoke("set_window_docs", { paths: state.tabs.map((t) => t.doc.path).filter(Boolean) }).catch(() => {});
+  emit("tabs");
 }
 
 function updateHeader() {
@@ -1400,6 +1403,9 @@ async function act(name) {
       else toast("Guarda o arquivo primeiro");
       return;
     case "toc": return toggleToc();
+    case "side": return toggleSide();
+    case "searchdir": return openSearchDir();
+    case "settings": return openSettings();
     case "print": return printDoc();
     case "export": return exportHtml();
     case "default": return makeDefault();
@@ -1411,7 +1417,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (b) act(b.dataset.act);
 });
-for (const box of [ui.about, ui.keys]) {
+for (const box of [ui.about, ui.keys, ui.settings]) {
   box.addEventListener("click", (e) => {
     const a = e.target.closest("a[href]");
     if (a) { e.preventDefault(); T?.opener?.openUrl(a.href).catch(() => {}); return; }
@@ -1431,6 +1437,7 @@ document.addEventListener("keydown", (e) => {
     if (!ui.menu.hidden) { toggleMenu(false); ui.more.focus(); return; }
     if (!ui.about.hidden) { ui.about.hidden = true; return; }
     if (!ui.keys.hidden) { ui.keys.hidden = true; return; }
+    if (!ui.settings.hidden) { ui.settings.hidden = true; return; }
     if (!ui.find.hidden) { closeFind(); if (state.mode !== "read") ui.src.focus(); return; }
     return;
   }
@@ -1451,7 +1458,8 @@ document.addEventListener("keydown", (e) => {
     s: () => (e.shiftKey ? save(cur(), true) : cur() && save()),
     n: () => act(e.shiftKey ? "window" : "new"),
     w: () => closeTab(),
-    f: () => openFind(false),
+    f: () => (e.shiftKey ? act("searchdir") : openFind(false)),
+    ",": () => act("settings"),
     h: () => (e.shiftKey ? format("heading") : openFind(true)),
     tab: () => cycleTab(e.shiftKey ? -1 : 1),
     pagedown: () => cycleTab(1),
@@ -1476,6 +1484,7 @@ document.addEventListener("keydown", (e) => {
       if (code === "Digit9") map[k] = () => format("task");
     }
   }
+  if (e.shiftKey && (k === "e" || code === "KeyE")) map[k] = () => act("side");
   if (map[k]) { e.preventDefault(); map[k](); }
 });
 
