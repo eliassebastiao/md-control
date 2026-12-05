@@ -842,6 +842,7 @@ fn main() {
             ia::ia_read,
             ia::ia_write,
             ia::ia_remove,
+            ia::ia_image,
             actualizar::check_update,
             actualizar::install_update
         ])

@@ -466,6 +466,50 @@ pub fn ia_cancel(cancel: State<'_, Cancel>, id: String) {
     cancel.0.lock().unwrap().insert(id);
 }
 
+/* ---------- Imagens largadas no chat ---------- */
+
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+pub fn base64(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= c.len() {
+                out.push(B64[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// Lê uma imagem do disco como `data:` URL, para a juntar à conversa.
+#[tauri::command]
+pub fn ia_image(path: String) -> Result<String, String> {
+    let p = std::path::Path::new(&path);
+    let ext = p
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        _ => return Err("O assistente só aceita imagens PNG, JPG, GIF, WebP ou BMP".into()),
+    };
+    let bytes = std::fs::read(p).map_err(|e| format!("Não foi possível ler a imagem: {e}"))?;
+    if bytes.len() > 20 * 1024 * 1024 {
+        return Err("A imagem é demasiado grande (máximo 20 MB)".into());
+    }
+    Ok(format!("data:{mime};base64,{}", base64(&bytes)))
+}
+
 /* ---------- Conversas e memória no disco ---------- */
 
 /// Só nomes simples, dentro da pasta `ia`: letras, números, `-`, `_` e `.json`.
@@ -597,6 +641,15 @@ mod tests {
             http_error(0, r#"{"error":"sem saldo"}"#),
             "O fornecedor recusou o pedido: sem saldo"
         );
+    }
+
+    #[test]
+    fn base64_como_o_padrao() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
     }
 
     #[test]
