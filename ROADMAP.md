@@ -49,11 +49,12 @@ Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`
 - [x] Tamanho da letra e largura de leitura
 - [x] Rolagem sincronizada por linha
 
-## Fase 4 — Pastas
+## Fase 4 — Pastas e definições ✓ (versão 0.5)
 
-- [ ] Painel de arquivos da pasta
-- [ ] Procurar em todos os arquivos
-- [ ] Janela de definições
+- [x] Painel de arquivos da pasta (`Ctrl Shift E`): abrir, criar, mudar o nome, apagar para a Reciclagem
+- [x] Procurar em todos os arquivos da pasta (`Ctrl Shift F`)
+- [x] Janela de definições (`Ctrl ,`)
+- [x] Reabrir os arquivos da última vez
 
 ## Fase 5 — Distribuição
 

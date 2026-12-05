@@ -1,12 +1,12 @@
 # Estado do projecto
 
-Última actualização: 5 de Dezembro de 2026, versão **0.4.0** (Fases 1, 2 e 3; primeira compilação feita).
+Última actualização: 5 de Dezembro de 2026, versão **0.5.0** (Fases 1 a 4; o instalador compila).
 
 ## Resumo
 
 | Item | Estado |
 | --- | --- |
-| Código Rust (backend) | **Compila** sem avisos (`cargo build`, `cargo clippy`) e `cargo test` passa (17 testes), no PC do dono do projecto com Rust 1.100 (MSVC) |
+| Código Rust (backend) | **Compila** sem avisos (`cargo build`, `cargo clippy`) e `cargo test` passa (23 testes), no PC do dono do projecto com Rust 1.100 (MSVC) |
 | Interface (ui/) | Testada num navegador com um falso Tauri (`tools/preview`), já com o HTML do renderizador real |
 | Instalador NSIS e integração com o Windows | Escrito, **nunca testado num Windows real** |
 | Compilação automática (GitHub Actions) | Escrita em `.github/workflows/windows.yml`, ainda não correu |
@@ -14,16 +14,19 @@
 | Fase 1 — Integração com o Windows | Feita (falta verificar no Windows) |
 | Fase 2 — Editor profissional | Feita (falta verificar no Windows) |
 | Fase 3 — Leitura rica | Feita. Falta copiar o KaTeX e o Mermaid para `ui/vendor` (sem eles, fórmulas e diagramas aparecem como texto) |
-| Fases 4, 5 | Por fazer. Ver `PROXIMAS-FASES.md` |
+| Fase 4 — Pastas e definições | Feita: painel de arquivos, procurar na pasta, Definições, reabrir a sessão (falta verificar na app real) |
+| Fase 5 | Por fazer. Ver `PROXIMAS-FASES.md` |
 
 ### O que já foi verificado e como
 
 - **Compilação** (5 Dez 2026): `cargo build` com as dependências reais. Havia um único erro (tipo do evento em `SHChangeNotify`), corrigido. O executável de desenvolvimento arranca e abre o `exemplo.md`.
-- **Testes Rust**: `cargo test` (17 testes: renderizador, base64, caminhos, imagens incorporadas no HTML exportado). `cargo clippy` sem avisos.
+- **Testes Rust**: `cargo test` (23 testes: renderizador, base64, caminhos, imagens incorporadas no HTML exportado, pastas: listar, nomes, criar, mudar o nome, procurar, limite de resultados). `cargo clippy` sem avisos.
+- **Instalador**: `cargo tauri build` gera `target\release\bundle\nsis\MD Control_x.y.z_x64-setup.exe`. Ainda não foi instalado e testado.
 - **APIs usadas**: confirmadas lendo o código-fonte de `tauri-apps/tauri` (v2.13) e `tauri-apps/plugins-workspace` (dialog, opener 2.7, single-instance 2.5, window-state). Confirmado também que o NSIS do Tauri tem a língua `Portuguese` e as macros `NSIS_HOOK_*`.
 - **Interface**: testada no Chrome com Playwright e o mock, sem erros na consola. Testados: separadores, formatar e desfazer, alinhar tabelas, procurar e substituir (código e leitura), rascunhos e recuperação, diálogo de fecho, quebra de linha com números alinhados, alinhamento exacto entre as cores e o texto do editor, temas claro e escuro.
 - **Interface da Fase 3** no preview: sumário (clique, título activo, modo Código), letra e largura, exportar (mock), rolagem por linha no Lado a lado, tema escuro, alertas, cores de código, front matter.
-- **Não verificado**: `cargo tauri build` e o instalador; comportamento no Windows (registo, instância única, lista de atalhos, definições predefinidas); imprimir e exportar na app real; KaTeX e Mermaid (as bibliotecas ainda não estão em `ui/vendor`).
+- **Interface da Fase 4** no preview (o mock tem uma pasta falsa em memória): abrir pastas, menu do clique direito, criar arquivo e pasta, nome repetido, mudar o nome (também de um arquivo aberto: o separador acompanha), apagar (fecha o separador), procurar e saltar para o resultado em Código e em Ler, Definições (tema, letra do editor, fins de linha), reabrir a sessão pela ordem certa, ignorando arquivos que já não existem.
+- **Não verificado**: instalar com o instalador; Reciclagem e `.gitignore` na app real; comportamento no Windows (registo, instância única, lista de atalhos, definições predefinidas); imprimir e exportar na app real; KaTeX e Mermaid (as bibliotecas ainda não estão em `ui/vendor`).
 
 ## Arquitectura
 
@@ -44,12 +47,15 @@ MD Control/
 │   └── src/
 │       ├── main.rs               comandos, janelas, instância única
 │       ├── markdown.rs           Markdown → HTML seguro
+│       ├── pastas.rs             Fase 4: listar, criar, mudar o nome, Reciclagem, procurar na pasta
 │       └── winshell.rs           registo do Windows, predefinido, recentes, AUMID
 ├── ui/                           interface servida directamente pelo Tauri (sem build)
 │   ├── index.html
 │   ├── styles.css                direcção de design no topo
 │   ├── app.js                    lógica principal da interface
 │   ├── leitura.js                Fase 3: sumário, letra e largura, imprimir, exportar, copiar, KaTeX, Mermaid
+│   ├── pastas.js                 Fase 4: painel da pasta (árvore, clique direito) e procurar na pasta
+│   ├── definicoes.js             Fase 4: janela de Definições, letra do editor, reabrir a sessão
 │   ├── vendor/                   (por criar) katex/ e mermaid/, carregados só quando são precisos
 │   ├── logo-preto.png, logo-branco.png
 │   └── fonts/                    IBM Plex Sans e Mono (woff2) + licença OFL
@@ -63,7 +69,7 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 
 ### Backend (src-tauri/src)
 
-**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`, `syntect 5` + `two-face 0.4` (motor `onig`, compilado em C com o MSVC; o `fancy-regex` não suporta a sintaxe da PowerShell). Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
+**Dependências**: `tauri 2` (feature `protocol-asset`), `tauri-plugin-dialog`, `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-window-state`, `serde`, `pulldown-cmark 0.12` (feature `html`), `ammonia 4`, `trash 5` (Reciclagem), `ignore 0.4` (percorrer pastas respeitando o `.gitignore`), `syntect 5` + `two-face 0.4` (motor `onig`, compilado em C com o MSVC; o `fancy-regex` não suporta a sintaxe da PowerShell). Só no Windows: `winreg 0.55`, `windows-sys 0.59` (`Win32_Foundation`, `Win32_UI_Shell`).
 
 **Estrutura `Doc`** (devolvida ao JS): `path, name, dir, content (sempre \n), crlf, bom, stamp`. `stamp` = data de modificação em ms × 1000 + (tamanho % 1000). Fica abaixo de 2^53 para o JS não perder precisão.
 
@@ -88,6 +94,11 @@ Não há Node nem npm. `tauri.conf.json` aponta `frontendDist` para `../ui`. `wi
 | `import_image(dir, src)` | Copia imagem para `dir/imagens/` (nome limpo, sem colisões) → link relativo |
 | `pick_image(dir)` | Diálogo de escolha de imagem |
 | `reveal_in_explorer(path)` | Mostra o arquivo no Explorador |
+| `list_dir(path)` | `pastas.rs`: pastas e arquivos `.md/.markdown/.mdown/.mkd/.txt`, sem ocultos, `node_modules`, `.git`, `target`. Pastas primeiro, ordem alfabética → `[{name, path, is_dir}]` |
+| `create_file(dir, name)`, `create_dir(dir, name)` | Cria vazio (sem extensão junta `.md`); falha se já existir. Nomes verificados segundo as regras do Windows (`CON`, `:` etc.) → caminho novo |
+| `rename_path(path, name)` | Muda o nome na mesma pasta (só maiúsculas/minúsculas é permitido) → caminho novo |
+| `trash_path(path)` | Manda para a Reciclagem (crate `trash`) |
+| `search_dir(path, query, case)` | `async`, numa thread à parte. Respeita o `.gitignore`, só arquivos Markdown até 2 MB, pára aos 1000 → `{hits: [{path, rel, line, col, at, len, text}], files, truncated}`. `col` = coluna na linha, `at` = início dentro de `text` (pedaço à volta), ambos em caracteres |
 | `shell_status()` | `{supported, registered, is_default, machine}` |
 | `shell_register(enable)` | Regista/remove o programa no HKCU (versão portátil) |
 | `open_default_apps()` | Abre `ms-settings:defaultapps?registeredAppUser|Machine=MDControl` |
@@ -126,9 +137,11 @@ Um único arquivo, por secções (procura pelos comentários `/* ---------- ... 
 - **Rascunhos**: `localStorage` com a chave `draft:<caminho em minúsculas>` ou `draft:untitled:<id>`, 1,2 s depois de cada alteração. São apagados ao guardar ou ao descartar. Ao abrir um arquivo com rascunho diferente, oferece recuperar. Os rascunhos sem título aparecem no ecrã inicial.
 - **Mudanças externas**: `checkDisk()` quando a janela ganha foco. Compara `file_stamp` com `tab.stamp`: sem alterações locais recarrega, com alterações pergunta, e se o arquivo foi apagado mostra "Apagado do disco" na barra de estado.
 - **Rolagem por linha** (Lado a lado): `editorLineAtY` / `editorYOfLine` convertem linha ↔ posição no editor; `previewAnchors()` lê os `[data-line]` da pré-visualização; `mapAnchors()` interpola entre blocos. Sem `data-line`, volta à rolagem proporcional.
-- **Ganchos**: `on(nome, fn)` e `emit(nome)` em `app.js`. Eventos: `rendered`, `text`, `activate`, `mode`, `theme`, `start-empty`. O `start()` corre no `DOMContentLoaded`, depois de todos os scripts.
+- **Ganchos**: `on(nome, fn)` e `emit(nome)` em `app.js`. Eventos: `rendered`, `text`, `activate`, `mode`, `theme`, `tabs` (separadores mudaram: `syncWindowDocs`), `start-empty`. O `start()` corre no `DOMContentLoaded`, depois de todos os scripts.
 - **leitura.js** (Fase 3): sumário (`parseHeadings` lê o texto, ignora blocos de código e front matter; liga-se aos títulos da pré-visualização pelo `data-line`), letra e largura (`--read-size`, `--read-width`), `printDoc()` (imprime sempre em claro, `@media print`), `exportHtml()` (o CSS vem de `docCss()`, as regras de `.doc` de styles.css), botão Copiar, KaTeX (`.math-inline`, `.math-display`) e Mermaid (`code.language-mermaid`) carregados de `ui/vendor` só quando há fórmulas ou diagramas. Uma falha a carregar fica lembrada e o texto original fica visível.
-- **Preferências** em `localStorage`: `theme`, `mode`, `wrap`, `spell`, `recent`, `noticeDismissed`, `toc`, `readSize`, `readWidth`.
+- **pastas.js** (Fase 4): painel `.side` à esquerda (`Ctrl Shift E`). A pasta de topo é a do arquivo activo e mantém-se enquanto o arquivo activo estiver dentro dela (o botão ↑ sobe uma pasta). Cada pasta lê-se com `list_dir` só quando se abre; ao voltar à janela, a árvore lê-se outra vez. Nomes novos e mudanças de nome escrevem-se no próprio painel (`askName`). `movePaths()` actualiza separadores, rascunhos, recentes e pastas abertas depois de mudar o nome. Apagar fecha os separadores sem alterações e marca os outros como apagados. **Procurar na pasta** (`Ctrl Shift F`): `search_dir` 300 ms depois de escrever; clicar abre o arquivo, selecciona o resultado no editor e, no modo Ler, rola até ele e marca-o com `::highlight(jump)`.
+- **definicoes.js** (Fase 4): janela Definições (`Ctrl ,`). A letra do editor muda `LINE` (em `app.js`) e as variáveis `--ed-size` / `--ed-line`, usadas por `.hl`, `#src`, números e linha actual. As outras janelas recebem as mudanças pelo evento `storage`. **Sessão**: só a janela `main` guarda `session` = `{paths, active, mode}` a cada mudança e a reabre no `start-empty` (se `reopen`), pela mesma ordem, sem avisar dos arquivos que já não existem.
+- **Preferências** em `localStorage`: `theme`, `mode`, `startMode` (`last` | `read` | `code`), `wrap`, `spell`, `edSize`, `eolNew` (`crlf` | `lf`), `reopen`, `session`, `recent`, `noticeDismissed`, `toc`, `readSize`, `readWidth`, `side`, `sideRoot`, `sideOpen`.
 - **Atalhos**: um único `keydown` em `document` (secção "Atalhos"). Os de formatação só funcionam com o foco no editor. Usa `e.code` para `Ctrl Shift 7/8/9` (teclado português).
 
 ### Segurança
@@ -143,4 +156,4 @@ Um único arquivo, por secções (procura pelos comentários `/* ---------- ... 
 1. `MD Control 0.2.0` — base + Fase 1 (feito pelo dono do projecto)
 2. `Logo do MD Control` — ícones e logo na interface
 3. Fila preparada pelo Claude em `.commits/` (grava-se com `commit.cmd`): fila de commits, backend Fase 2, interface Fase 2, documentação 0.3.0, documentação para agentes
-4. Sessão de 5 Dez 2026 (Git directo no PC): primeira compilação, backend e interface da Fase 3, preview com o renderizador real, documentação 0.4.0
+4. Sessão de 5 Dez 2026 (Git directo no PC): primeira compilação, backend e interface da Fase 3, preview com o renderizador real, documentação 0.4.0, instalador compilado, Fase 4 (pastas, procura, Definições, sessão) e versão 0.5.0

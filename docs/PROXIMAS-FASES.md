@@ -134,7 +134,19 @@ As especificações originais ficam abaixo como referência.
 
 ---
 
-## Fase 4 — Pastas e definições (versão 0.5)
+## Fase 4 — Pastas e definições (versão 0.5) — feita
+
+Tudo implementado na versão 0.5.0 (ver `ESTADO.md`: `pastas.rs`, `pastas.js`, `definicoes.js`). Testado com `cargo test` e no preview, com uma pasta falsa no mock. **O que falta**: verificar na app real a Reciclagem, o `.gitignore` na procura e a sessão ao fechar e abrir o programa. A actualização automática do painel com o crate `notify` (opcional) não foi feita: o painel lê a pasta outra vez quando a janela ganha foco e depois de cada operação.
+
+Decisões tomadas:
+- A pasta do painel é a do arquivo activo e **mantém-se** enquanto o arquivo activo estiver dentro dela; o botão ↑ sobe uma pasta. Fica guardada, para o painel aparecer também no ecrã inicial.
+- Os nomes novos e as mudanças de nome escrevem-se **no próprio painel**, como no Explorador (Enter confirma, Esc cancela).
+- Apagar fecha os separadores desse arquivo que não têm alterações; os que têm ficam abertos e marcados "Apagado do disco".
+- Só a janela `main` guarda e reabre a sessão (as janelas `doc-N` são de passagem).
+- "Ao abrir um arquivo" nas Definições: Último modo / Ler / Código.
+- Letra do editor: 12, 13, 14, 15, 16 ou 18 px (linha = letra × 1,54).
+
+Especificação original:
 
 ### 4.1 Painel de arquivos
 
