@@ -25,6 +25,8 @@
     file_stamp: () => 1,
     pick_open_many: () => [],
     save_file: ({ path, content }) => ({ ...doc(path.split("\\").pop(), content), path }),
+    pick_export: ({ name }) => `${DIR}\\${name}`,
+    export_html: ({ path, body, css, embed }) => { console.log("exportar", path, body.length, css.length, embed); return { path, skipped: 0 }; },
   };
 
   window.__TAURI__ = {

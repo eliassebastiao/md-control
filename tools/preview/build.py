@@ -13,19 +13,25 @@ compilar e testar no Windows.
 """
 import json
 import pathlib
+import re
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 UI = ROOT / "ui"
 
 sample = (HERE / "exemplo.md").read_text(encoding="utf-8")
-try:
-    import markdown  # pip install markdown
-    html = markdown.markdown(sample, extensions=["tables", "fenced_code", "footnotes"])
-    html = html.replace("<li>[x] ", '<li><input type="checkbox" checked=""> ').replace(
-        "<li>[ ] ", '<li><input type="checkbox"> ')
-except ImportError:
-    html = ""
+rendered = HERE / "exemplo.html"
+if rendered.exists() and rendered.stat().st_mtime >= (HERE / "exemplo.md").stat().st_mtime:
+    # HTML do renderizador real: cd src-tauri && cargo test gera_exemplo_preview -- --ignored
+    html = rendered.read_text(encoding="utf-8")
+else:
+    try:
+        import markdown  # pip install markdown
+        html = markdown.markdown(sample, extensions=["tables", "fenced_code", "footnotes"])
+        html = html.replace("<li>[x] ", '<li><input type="checkbox" checked=""> ').replace(
+            "<li>[ ] ", '<li><input type="checkbox"> ')
+    except ImportError:
+        html = ""
 
 page = (UI / "index.html").read_text(encoding="utf-8")
 page = page.replace('href="styles.css"', 'href="../../ui/styles.css"')
@@ -36,5 +42,7 @@ inject = (
     '<script src="mock.js"></script>\n<script src="../../ui/app.js"></script>'
 )
 page = page.replace('<script src="app.js"></script>', inject)
+# Os outros scripts da interface (leitura.js, ...) e as bibliotecas em ui/vendor
+page = re.sub(r'<script src="(?!\.\./|mock)([^"]+)"></script>', r'<script src="../../ui/\1"></script>', page)
 (HERE / "preview.html").write_text(page, encoding="utf-8")
 print("Criado", HERE / "preview.html")

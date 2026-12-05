@@ -1,3 +1,10 @@
+---
+titulo: Plano de lançamento
+data: 2026-12-05
+equipa: [Marta, Edson, Rui]
+estado: em curso
+---
+
 # Plano de lançamento do site Tecnato
 
 Este documento junta as decisões da equipa sobre o novo site, as datas e o que falta fazer antes de **15 de Janeiro**. Ver também as [notas da reunião](notas.md) e o [repositório](https://github.com/ezzo/tecnato).
@@ -23,6 +30,7 @@ Este documento junta as decisões da equipa sobre o novo site, as datas e o que 
 | Design | Edson | 09/12 | 06/01 |
 | Testes | Equipa | 06/01 | 13/01 |
 
+> [!WARNING]
 > O formulário precisa de estar pronto antes da campanha de rádio, senão os contactos chegam todos por telefone.
 
 ### Configuração do deploy
@@ -34,6 +42,29 @@ vercel --prod
 ```
 
 Usa `npm run build` localmente antes de cada deploy para apanhar erros de tipos.
+
+```ts
+export function preco(curso: Curso, desconto = 0): number {
+  // Preço final em kwanzas, arredondado
+  return Math.round(curso.preco * (1 - desconto));
+}
+```
+
+### Fluxo de inscrição
+
+```mermaid
+flowchart LR
+  A[Formulário] --> B{Pago?}
+  B -- Sim --> C[Confirmação]
+  B -- Não --> D[Referência]
+```
+
+> [!TIP]
+> A receita esperada é $R = n \times p$, com $n$ inscritos e preço $p$.
+
+$$
+R_{total} = \sum_{i=1}^{k} n_i \, p_i
+$$
 
 ---
 
