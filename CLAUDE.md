@@ -30,6 +30,7 @@ cargo test                 # testes Rust
 ```
 
 ```bash
-python3 tools/preview/build.py   # interface no navegador, sem compilar
+python3 tools/preview/build.py   # gera a interface para o navegador
+python3 tools/preview/server.py  # serve-a com o renderizador REAL do modo Ler (porta 8765)
 python3 tools/preview/shots.py   # capturas de ecrã (Playwright)
 ```

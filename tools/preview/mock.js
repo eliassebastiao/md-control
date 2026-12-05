@@ -68,7 +68,16 @@
   const commands = {
     initial_file: () => (location.hash.startsWith("#empty") ? null : doc(`${DIR}\\exemplo.md`, window.__MOCK_SRC)),
     open_path: ({ path }) => (find(path) !== undefined ? doc(find(path), text(path)) : fail("O arquivo já não existe")),
-    render_markdown: ({ src }) => (src === window.__MOCK_SRC && window.__MOCK_HTML ? window.__MOCK_HTML : tiny(src)),
+    // O server.py converte com o renderizador real do programa. Sem ele (outro servidor),
+    // usa o HTML pré-gerado do exemplo ou, em último caso, uma conversão mínima com um aviso
+    render_markdown: async ({ src }) => {
+      try {
+        const r = await fetch("/render", { method: "POST", body: src });
+        if (r.ok) return await r.text();
+      } catch { /* sem server.py */ }
+      if (src === window.__MOCK_SRC && window.__MOCK_HTML) return window.__MOCK_HTML;
+      return '<p class="doc-empty">Conversão simplificada: corre python tools/preview/server.py para ver o modo Ler real</p>' + tiny(src);
+    },
     shell_status: () => ({ supported: true, registered: true, is_default: location.hash !== "#notdefault", machine: false }),
     file_stamp: ({ path }) => (find(path) !== undefined ? 1 : null),
     pick_open_many: () => [],

@@ -6,8 +6,10 @@ Uso (na raiz do repositório):
     python3 tools/preview/shots.py            # tira capturas (precisa de Playwright)
 
 O mock em mock.js imita os comandos Rust (window.__TAURI__.core.invoke).
-render_markdown usa o HTML pré-gerado de exemplo.md (com python-markdown,
-se estiver instalado) e uma conversão mínima para qualquer outro texto.
+render_markdown usa o renderizador real do programa através de server.py
+(python tools/preview/server.py). Sem o server.py, usa o HTML pré-gerado de
+exemplo.md e, para outros textos, uma conversão mínima com um aviso: essa
+conversão NÃO mostra como o programa lê o Markdown.
 Isto serve para ver o design e testar a lógica da interface; não substitui
 compilar e testar no Windows.
 """
