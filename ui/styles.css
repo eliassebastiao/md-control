@@ -894,7 +894,7 @@ label.set-row { cursor: pointer; }
   animation: fade var(--menu) var(--ease);
 }
 
-/* ---------- Assistente de IA ---------- */
+/* ---------- Agente de IA ---------- */
 
 .chat {
   position: fixed; right: 16px; bottom: 40px; z-index: 30;
@@ -914,7 +914,7 @@ label.set-row { cursor: pointer; }
   cursor: grab;
 }
 .chat.moving .chat-head { cursor: grabbing; }
-.chat-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.chat-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .chat-title > span { font-weight: 500; }
 .chat-model {
   min-width: 0; max-width: 200px; padding: 0; border: 0; background: none;
@@ -926,7 +926,7 @@ label.set-row { cursor: pointer; }
 .btn.icon[aria-pressed="true"], .btn.quiet[aria-pressed="true"] { background: var(--raised); }
 
 .chat-log, .chat-past { flex: 1; min-height: 0; overflow-y: auto; }
-.chat-log { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.chat-log { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 .chat-past { padding: 8px; }
 
 .msg { font-size: 14px; line-height: 22px; overflow-wrap: break-word; }
@@ -940,7 +940,54 @@ label.set-row { cursor: pointer; }
 .msg-imgs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .msg-imgs img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 .msg.live { white-space: pre-wrap; color: var(--text); }
-.typing { display: block; font-size: 13px; color: var(--muted); }
+
+/* Logo do MD Control como marca do agente. A máscara usa a forma do logo e a cor
+   do texto, por isso acompanha o tema. A trabalhar, o logo desenha-se da esquerda
+   para a direita e apaga-se: é o indicador de que o agente está ocupado */
+.ia-mark { position: relative; display: inline-block; flex: none; width: 17px; height: 16px; }
+.ia-mark::before, .ia-mark::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--text);
+  -webkit-mask: url("logo-preto.png") center / contain no-repeat;
+  mask: url("logo-preto.png") center / contain no-repeat;
+}
+.ia-mark::after { display: none; }
+.ia-mark.busy::before { opacity: 0.2; }
+.ia-mark.busy::after { display: block; animation: ia-draw 1.6s var(--ease) infinite; }
+@keyframes ia-draw {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  55% { clip-path: inset(0 0 0 0); opacity: 1; }
+  80%, 100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ia-mark.busy::after { animation: none; opacity: 0.6; }
+}
+
+/* Uma resposta: assinatura, pensamento e tarefas, texto */
+.turn { display: flex; flex-direction: column; gap: 8px; }
+.turn-sign { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 13px; line-height: 20px; }
+.turn-name { font-weight: 500; color: var(--text); }
+.turn-status { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turn-status:empty { display: none; }
+.work { margin-left: 25px; }
+.work-sum {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; line-height: 20px; color: var(--muted);
+  cursor: pointer; list-style: none; user-select: none;
+  transition: color var(--fast) var(--ease);
+}
+.work-sum::-webkit-details-marker { display: none; }
+.work-sum::before {
+  content: ""; width: 6px; height: 6px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--fast) var(--ease);
+}
+.work[open] > .work-sum::before { transform: rotate(45deg); }
+.work-sum:hover { color: var(--text); }
+.work-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-left: 12px; border-left: 1px solid var(--line-2); }
+.think, .work-note { font-size: 12px; line-height: 18px; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.think { color: var(--muted); max-height: 240px; overflow-y: auto; }
+.turn > .msg.bot { margin-left: 25px; }
 .msg.err { color: var(--negative); font-size: 13px; line-height: 20px; }
 .msg.err .btn { margin-top: 8px; }
 
@@ -967,7 +1014,6 @@ label.set-row { cursor: pointer; }
 .step[data-state="ok"]::before { background: var(--muted); }
 .step[data-state="bad"] { color: var(--negative); }
 .step[data-state="bad"]::before { border-color: var(--negative); }
-.step + .msg, .msg + .step { margin-top: -4px; }
 
 .chat-empty { margin: auto 0; }
 .chat-empty p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: var(--text-2); }
@@ -1017,17 +1063,24 @@ label.set-row { cursor: pointer; }
 .att-x .ic { width: 12px; height: 12px; }
 
 /* Provedor de IA */
-.dialog.prov { max-width: 520px; }
-.prov-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; }
-.prov-presets button {
-  height: 32px; padding: 0 12px;
-  border: 1px solid var(--line-2); border-radius: 8px;
-  background: var(--surface); color: var(--text-2);
-  font-size: 13px; cursor: pointer;
-  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+.dialog.prov { max-width: 720px; }
+.prov-grid { display: grid; grid-template-columns: 200px 1fr; gap: 24px; margin-top: 16px; }
+.prov-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-right: 16px; border-right: 1px solid var(--line); }
+.prov-items { display: flex; flex-direction: column; gap: 2px; max-height: 340px; overflow-y: auto; }
+.prov-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  width: 100%; padding: 6px 8px;
+  border: 0; border-radius: 8px; background: transparent;
+  text-align: left; cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
 }
-.prov-presets button:hover { background: var(--raised); color: var(--text); }
-.prov-presets button[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.prov-item:hover, .prov-item[aria-selected="true"] { background: var(--raised); }
+.prov-name, .prov-sub { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prov-name { font-size: 14px; line-height: 20px; color: var(--text); }
+.prov-sub { font: 400 11px/16px var(--mono); color: var(--muted); }
+.prov-add { align-self: flex-start; margin-top: 4px; }
+.prov-form { min-width: 0; }
+.prov-form .field:first-child { margin-top: 0; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .field > span { font-size: 13px; color: var(--text-2); }
 .field input {
@@ -1053,6 +1106,12 @@ label.set-row { cursor: pointer; }
 .prov-opt:hover { background: var(--raised); color: var(--text); }
 .prov-opt[aria-selected="true"] { background: var(--raised); color: var(--text); font-weight: 500; }
 .prov-none { margin: 8px !important; font-size: 13px; color: var(--muted) !important; }
+/* Sobre */
+.about-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; margin: 16px 0; font-size: 14px; line-height: 20px; }
+.about-list dt { color: var(--muted); }
+.about-list dd { margin: 0; color: var(--text); }
+.dialog p.credits { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--muted); }
+
 .dialog .prov-msg { min-height: 20px; margin: 12px 0 0; font-size: 13px; line-height: 20px; color: var(--muted); }
 .dialog .prov-msg.bad { color: var(--negative); }
 

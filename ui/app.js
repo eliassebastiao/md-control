@@ -1512,7 +1512,7 @@ webview?.onDragDropEvent(async (e) => {
   } else if (p.type === "drop") {
     ui.drop.hidden = true;
     const files = p.paths || [];
-    // Imagens largadas em cima do assistente vão para a conversa
+    // Imagens largadas em cima do agente vão para a conversa
     if (overChat(p.position) && files.some((f) => IMG_RE.test(f))) { emit("chat-drop", files.filter((f) => IMG_RE.test(f))); return; }
     const images = files.filter((f) => IMG_RE.test(f));
     const docs = files.filter((f) => !IMG_RE.test(f));

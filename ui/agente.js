@@ -1,21 +1,21 @@
-/* MD Control — assistente de IA (chat flutuante e agente)
+/* MD Control — agente de IA (chat flutuante)
    Script clássico: partilha as funções e o estado de app.js, leitura.js e pastas.js.
 
    O fornecedor é qualquer API compatível com a da OpenAI (Provedor de IA, no menu ⋯).
-   A chave fica no Cofre do Windows e os pedidos saem do Rust (ia.rs); aqui corre o
-   ciclo do agente: pede uma resposta, executa as ferramentas que o modelo pedir
-   (ler, escrever, organizar a pasta, mexer na interface) e volta a pedir.
-   Conversas e memória ficam na pasta de dados do programa (ia/*.json). */
+   Cada provedor tem nome, endereço e modelo; a chave fica no Cofre do Windows e os
+   pedidos saem do Rust (ia.rs). Aqui corre o ciclo do agente: pede uma resposta,
+   executa as ferramentas que o modelo pedir (ler, escrever, organizar a pasta,
+   mexer na interface) e volta a pedir. Conversas e memória ficam na pasta de dados
+   do programa (ia/*.json). */
 "use strict";
 
-const IA_PRESETS = {
-  openai: { url: "https://api.openai.com/v1" },
-  anthropic: { url: "https://api.anthropic.com/v1" },
-  openrouter: { url: "https://openrouter.ai/api/v1" },
-  gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai" },
-  ollama: { url: "http://localhost:11434/v1", nokey: true },
-  custom: { url: "" },
-};
+const IA_DEFAULTS = [
+  { id: "openai", name: "OpenAI", url: "https://api.openai.com/v1", model: "" },
+  { id: "anthropic", name: "Anthropic", url: "https://api.anthropic.com/v1", model: "" },
+  { id: "openrouter", name: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "" },
+  { id: "gemini", name: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "" },
+  { id: "ollama", name: "Ollama neste PC", url: "http://localhost:11434/v1", model: "" },
+];
 const IA_MAX_STEPS = 40;          // voltas do agente por pedido
 const IA_MAX_READ = 120_000;      // caracteres devolvidos ao ler um arquivo
 const IA_MAX_CONVS = 200;         // conversas guardadas
@@ -24,8 +24,10 @@ const IA_IMG_SIDE = 2000;         // lado maior das imagens juntadas
 const ia = {
   el: $("chat"), head: $("chatHead"), log: $("chatLog"), past: $("chatPast"),
   form: $("chatForm"), input: $("chatInput"), att: $("chatAtt"), send: $("chatSend"),
-  ctx: $("chatCtx"), model: $("chatModel"), btn: $("btnChat"),
-  cfg: store.get("ia", null),     // { preset, url, model }
+  ctx: $("chatCtx"), model: $("chatModel"), btn: $("btnChat"), workBtn: $("chatWork"),
+  provs: loadProviders(),         // [{ id, name, url, model }]
+  active: store.get("iaActive", null),
+  showWork: store.get("iaWork", false), // pensamento e tarefas abertos
   conv: null,                     // { id, title, created, updated, imgs, msgs }
   index: [],                      // [{ id, title, updated }]
   memory: [],                     // frases que a pessoa pediu para lembrar
@@ -33,10 +35,36 @@ const ia = {
   busy: false,
   stop: false,
   req: null,                      // id do pedido em curso
-  live: null,                     // { el, text } resposta a chegar
+  turn: null,                     // vista da resposta em curso
+  live: null,                     // { id, text, think } resposta a chegar
   onStop: null,
   loaded: false,
 };
+
+/** Provedores guardados; na primeira vez, os conhecidos (que se podem editar e apagar). */
+function loadProviders() {
+  const saved = store.get("iaProviders", null);
+  if (Array.isArray(saved)) return saved;
+  const list = IA_DEFAULTS.map((p) => ({ ...p }));
+  // Configuração da versão anterior (um só provedor, sem nome)
+  const old = store.get("ia", null);
+  if (old?.url) {
+    const p = list.find((x) => x.url === old.url.replace(/\/+$/, ""));
+    if (p) p.model = old.model || "";
+    else list.push({ id: `p${Date.now().toString(36)}`, name: "O meu provedor", url: old.url, model: old.model || "" });
+    store.set("iaActive", (p || list[list.length - 1]).id);
+    store.del("ia");
+  }
+  store.set("iaProviders", list);
+  return list;
+}
+function saveProviders() { store.set("iaProviders", ia.provs); }
+
+/** O provedor em uso, só se tiver endereço e modelo. */
+function iaCfg() {
+  const p = ia.provs.find((x) => x.id === ia.active);
+  return p?.url && p?.model ? p : null;
+}
 
 /* ---------- Armazenamento (pasta de dados, ia/*.json) ---------- */
 
@@ -72,38 +100,113 @@ async function saveConv() {
 
 /* ---------- Provedor de IA ---------- */
 
-const prov = { el: $("iaProv"), preset: "openai", models: [], hasKey: false, keyTimer: 0 };
+// Cada mudança no formulário fica guardada logo; a chave vai para o Cofre ao sair do campo
+const prov = { el: $("iaProv"), sel: null, models: [], keyTimer: 0 };
+
+const selProv = () => ia.provs.find((p) => p.id === prov.sel);
 
 function provMsg(text, bad = false) {
   $("provMsg").textContent = text || "";
   $("provMsg").classList.toggle("bad", bad);
 }
 
-function provPreset(p, url) {
-  prov.preset = p;
-  for (const b of $("provPresets").children) b.setAttribute("aria-pressed", String(b.dataset.p === p));
-  if (url !== undefined) $("provUrl").value = url;
-  refreshKey();
+function drawProvs() {
+  const box = $("provItems");
+  box.replaceChildren();
+  for (const p of ia.provs) {
+    const b = el("button", "prov-item");
+    b.type = "button";
+    b.dataset.id = p.id;
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", String(p.id === prov.sel));
+    b.append(el("span", "prov-name", p.name || "Sem nome"),
+      el("span", "prov-sub", p.id === ia.active && iaCfg() ? `Em uso · ${p.model}` : p.model || "Sem modelo"));
+    box.append(b);
+  }
 }
 
-async function refreshKey() {
-  const url = $("provUrl").value.trim();
-  prov.hasKey = url ? await invoke("ia_key_has", { url }).catch(() => false) : false;
-  const nokey = IA_PRESETS[prov.preset]?.nokey;
-  $("provKey").placeholder = prov.hasKey ? "Guardada no Cofre do Windows" : nokey ? "Não é precisa no Ollama" : "Cola aqui a chave da API";
-  $("provForget").hidden = !prov.hasKey;
-}
-
-function openProvider() {
-  const c = ia.cfg || { preset: "openai", url: IA_PRESETS.openai.url, model: "" };
-  provPreset(c.preset || "custom", c.url);
-  $("provModel").value = c.model || "";
+function pickProv(id) {
+  commitKey();
+  prov.sel = id;
+  const p = selProv();
+  $("provName").value = p?.name || "";
+  $("provUrl").value = p?.url || "";
+  $("provModel").value = p?.model || "";
   $("provKey").value = "";
   prov.models = [];
   $("provList").hidden = true;
   provMsg("");
+  $("provDel").disabled = !p;
+  drawProvs();
+  refreshKey();
+}
+
+async function refreshKey() {
+  const id = prov.sel;
+  const has = id ? await invoke("ia_key_has", { provider: id }).catch(() => false) : false;
+  if (id !== prov.sel) return;
+  const local = /\/\/(localhost|127\.0\.0\.1)/.test($("provUrl").value);
+  $("provKey").placeholder = has ? "Guardada no Cofre do Windows" : local ? "Não é precisa neste PC" : "Cola aqui a chave da API";
+  $("provForget").hidden = !has;
+}
+
+/** Guarda a chave escrita (se houver) no Cofre, no provedor que está seleccionado agora. */
+async function commitKey() {
+  const key = $("provKey").value.trim();
+  const id = prov.sel;
+  if (!key || !id) return true;
+  $("provKey").value = "";
+  try {
+    await invoke("ia_key_set", { provider: id, key });
+    if (id === prov.sel) refreshKey();
+    return true;
+  } catch (e) {
+    if (id === prov.sel) { $("provKey").value = key; provMsg(String(e), true); }
+    return false;
+  }
+}
+
+function openProvider() {
+  toggleMenu(false);
   prov.el.hidden = false;
-  ($("provModel").value ? $("provKey") : $("provUrl")).focus();
+  pickProv(ia.provs.some((p) => p.id === ia.active) ? ia.active : ia.provs[0]?.id ?? null);
+  (selProv() ? ($("provModel").value ? $("provKey") : $("provModel")) : $("provAdd")).focus();
+}
+
+function newProv() {
+  const p = { id: `p${Date.now().toString(36)}`, name: "", url: "", model: "" };
+  ia.provs.push(p);
+  saveProviders();
+  pickProv(p.id);
+  $("provName").focus();
+}
+
+async function deleteProv() {
+  const p = selProv();
+  if (!p) return;
+  const r = await dialog(`Apagar o provedor ${p.name || "sem nome"}?`, "A chave guardada no Cofre do Windows também é apagada", [
+    { id: "cancel", label: "Cancelar" },
+    { id: "del", label: "Apagar", primary: true },
+  ]);
+  if (r !== "del") return;
+  await invoke("ia_key_set", { provider: p.id, key: "" }).catch(() => {});
+  const i = ia.provs.indexOf(p);
+  ia.provs.splice(i, 1);
+  saveProviders();
+  if (ia.active === p.id) { ia.active = null; store.del("iaActive"); drawHead(); if (!ia.el.hidden) drawChat(); }
+  pickProv(ia.provs[Math.min(i, ia.provs.length - 1)]?.id ?? null);
+}
+
+/** Campos → provedor seleccionado (guardado logo). */
+function editProv() {
+  const p = selProv();
+  if (!p) return;
+  p.name = $("provName").value.trim();
+  p.url = $("provUrl").value.trim().replace(/\/+$/, "");
+  p.model = $("provModel").value.trim();
+  saveProviders();
+  drawProvs();
+  if (p.id === ia.active) drawHead();
 }
 
 function drawModels() {
@@ -113,33 +216,29 @@ function drawModels() {
   const exact = prov.models.some((m) => m.toLowerCase() === q);
   const list = exact || !q ? prov.models : prov.models.filter((m) => m.toLowerCase().includes(q));
   box.replaceChildren();
-  for (const m of list.slice(0, 400)) {
-    const b = document.createElement("button");
+  for (const m of list.slice(0, 500)) {
+    const b = el("button", "prov-opt", m);
     b.type = "button";
-    b.className = "prov-opt";
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(m.toLowerCase() === q));
-    b.textContent = m;
     box.append(b);
   }
-  if (!list.length) {
-    const p = document.createElement("p");
-    p.className = "prov-none";
-    p.textContent = "Nenhum modelo com esse nome";
-    box.append(p);
-  }
+  if (!list.length) box.append(el("p", "prov-none", "Nenhum modelo com esse nome"));
   box.hidden = !prov.models.length;
 }
 
 async function findModels() {
-  const url = $("provUrl").value.trim();
-  if (!url) { provMsg("Escreve o endereço da API", true); $("provUrl").focus(); return; }
+  const p = selProv();
+  if (!p) return;
+  if (!/^https?:\/\/.+/i.test(p.url)) { provMsg("O endereço tem de começar por https:// ou http://", true); $("provUrl").focus(); return; }
   const btn = $("provFind");
   btn.disabled = true;
-  provMsg("A procurar modelos");
+  provMsg(`A procurar modelos em ${p.url}`);
   try {
-    prov.models = await invoke("ia_models", { url, key: $("provKey").value.trim() || null });
-    provMsg(`${prov.models.length} ${prov.models.length === 1 ? "modelo" : "modelos"}`);
+    const typed = $("provKey").value.trim();
+    prov.models = await invoke("ia_models", { provider: p.id, url: p.url, key: typed || null });
+    if (typed) await commitKey();
+    provMsg(`${prov.models.length} ${prov.models.length === 1 ? "modelo" : "modelos"} em ${p.name || p.url}`);
     drawModels();
     $("provList").querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   } catch (e) {
@@ -151,71 +250,62 @@ async function findModels() {
   }
 }
 
-async function saveProvider() {
-  const url = $("provUrl").value.trim().replace(/\/+$/, "");
-  const model = $("provModel").value.trim();
-  const key = $("provKey").value.trim();
-  if (!/^https?:\/\/.+/i.test(url)) { provMsg("O endereço tem de começar por https:// ou http://", true); $("provUrl").focus(); return; }
-  if (!model) { provMsg("Escolhe um modelo: escreve o nome ou procura-o na lista", true); $("provModel").focus(); return; }
-  try {
-    if (key) await invoke("ia_key_set", { url, key });
-  } catch (e) { provMsg(String(e), true); return; }
-  ia.cfg = { preset: prov.preset, url, model };
-  store.set("ia", ia.cfg);
+async function useProv() {
+  const p = selProv();
+  if (!p) return;
+  editProv();
+  if (!p.name) { provMsg("Dá um nome a este provedor", true); $("provName").focus(); return; }
+  if (!/^https?:\/\/.+/i.test(p.url)) { provMsg("O endereço tem de começar por https:// ou http://", true); $("provUrl").focus(); return; }
+  if (!p.model) { provMsg("Escolhe um modelo: escreve o nome ou procura-o na lista", true); $("provModel").focus(); return; }
+  if (!(await commitKey())) return;
+  ia.active = p.id;
+  store.set("iaActive", p.id);
   prov.el.hidden = true;
   drawHead();
   if (!ia.el.hidden) drawChat();
-  toast(`Assistente com ${model}`);
+  toast(`Agente com ${p.name} · ${p.model}`);
 }
 
-$("provPresets").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-p]");
-  if (!b) return;
-  const p = b.dataset.p;
-  provPreset(p, p === "custom" ? $("provUrl").value : IA_PRESETS[p].url);
-  prov.models = [];
-  $("provList").hidden = true;
-  provMsg("");
-  (p === "custom" ? $("provUrl") : IA_PRESETS[p].nokey ? $("provModel") : $("provKey")).focus();
-});
-$("provUrl").addEventListener("input", () => {
-  const url = $("provUrl").value.trim().replace(/\/+$/, "");
-  const match = Object.entries(IA_PRESETS).find(([k, v]) => k !== "custom" && v.url === url);
-  for (const b of $("provPresets").children) b.setAttribute("aria-pressed", String(b.dataset.p === (match ? match[0] : "custom")));
-  prov.preset = match ? match[0] : "custom";
-  clearTimeout(prov.keyTimer);
-  prov.keyTimer = setTimeout(refreshKey, 300);
-});
+for (const id of ["provName", "provUrl", "provModel"]) $(id).addEventListener("input", editProv);
+$("provUrl").addEventListener("input", () => { clearTimeout(prov.keyTimer); prov.keyTimer = setTimeout(refreshKey, 300); });
 $("provModel").addEventListener("input", drawModels);
-$("provModel").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { e.preventDefault(); prov.models.length ? saveProvider() : findModels(); }
-});
+$("provModel").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); useProv(); } });
 $("provKey").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); findModels(); } });
+$("provKey").addEventListener("change", commitKey);
+$("provItems").addEventListener("click", (e) => {
+  const b = e.target.closest(".prov-item");
+  if (b) pickProv(b.dataset.id);
+});
 $("provList").addEventListener("click", (e) => {
   const b = e.target.closest(".prov-opt");
   if (!b) return;
   $("provModel").value = b.textContent;
+  editProv();
   drawModels();
   provMsg(`Modelo: ${b.textContent}`);
 });
+$("provAdd").addEventListener("click", newProv);
+$("provDel").addEventListener("click", deleteProv);
 $("provFind").addEventListener("click", findModels);
-$("provSave").addEventListener("click", saveProvider);
+$("provSave").addEventListener("click", useProv);
 $("provForget").addEventListener("click", async () => {
   try {
-    await invoke("ia_key_set", { url: $("provUrl").value.trim(), key: "" });
+    await invoke("ia_key_set", { provider: prov.sel, key: "" });
     provMsg("Chave apagada do Cofre do Windows");
   } catch (e) { provMsg(String(e), true); }
   refreshKey();
 });
 prov.el.addEventListener("click", (e) => {
-  if (e.target === prov.el || e.target.closest("[data-close]")) prov.el.hidden = true;
+  if (e.target === prov.el || e.target.closest("[data-close]")) { commitKey(); prov.el.hidden = true; }
 });
 
 /* ---------- Chat: abrir, posição, cabeçalho ---------- */
 
 function drawHead() {
-  ia.model.textContent = ia.cfg?.model || "Sem modelo";
-  ia.model.title = ia.cfg ? `${ia.cfg.model} · ${ia.cfg.url}` : "Provedor de IA";
+  const p = iaCfg();
+  ia.model.textContent = p ? p.model : "Sem provedor";
+  ia.model.title = p ? `${p.name} · ${p.model} · ${p.url}` : "Provedor de IA";
+  ia.workBtn.setAttribute("aria-pressed", String(ia.showWork));
 }
 
 function drawCtx() {
@@ -241,7 +331,7 @@ async function toggleChat(open = ia.el.hidden) {
 /** Mantém o chat dentro da janela. */
 function placeChat() {
   const pos = store.get("chatPos", null);
-  if (!pos) { ia.el.style.left = ""; ia.el.style.top = ""; return; }
+  if (!pos) { ia.el.style.left = ""; ia.el.style.top = ""; ia.el.style.right = ""; ia.el.style.bottom = ""; return; }
   const w = ia.el.offsetWidth, h = ia.el.offsetHeight;
   const x = Math.min(Math.max(8, pos.x), innerWidth - w - 8);
   const y = Math.min(Math.max(56, pos.y), innerHeight - h - 36);
@@ -273,7 +363,6 @@ ia.head.addEventListener("pointerdown", (e) => {
 ia.head.addEventListener("dblclick", (e) => {
   if (e.target.closest("button")) return;
   store.del("chatPos");
-  ia.el.style.right = ""; ia.el.style.bottom = "";
   placeChat();
 });
 window.addEventListener("resize", () => { if (!ia.el.hidden) placeChat(); });
@@ -290,32 +379,6 @@ function overChat(pos) {
 
 const IA_SUGGEST = ["Resume este documento", "Resume a pasta", "Revê o português deste documento", "Faz um plano para organizar a pasta"];
 
-function drawChat() {
-  ia.past.hidden = true;
-  $("chatPastBtn").setAttribute("aria-pressed", "false");
-  ia.log.hidden = false;
-  ia.log.replaceChildren();
-  if (!ia.cfg?.model) {
-    ia.log.append(el("div", "chat-empty", [
-      el("p", "", "Escolhe o fornecedor e o modelo para começar"),
-      button("Provedor de IA", "btn primary", openProvider),
-    ]));
-    return;
-  }
-  const msgs = ia.conv?.msgs || [];
-  if (!msgs.length) {
-    const sugs = el("div", "chat-sugs");
-    for (const s of IA_SUGGEST) sugs.append(button(s, "chat-sug", () => sendChat(s)));
-    ia.log.append(el("div", "chat-empty", [
-      el("p", "", "Lê a pasta e o documento aberto, escreve, organiza e responde"),
-      sugs,
-    ]));
-    return;
-  }
-  for (const m of msgs) drawMsg(m);
-  scrollChat(true);
-}
-
 function el(tag, cls, kids) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -330,50 +393,141 @@ function button(text, cls, fn) {
   return b;
 }
 
+/** O logo do MD Control; com busy, desenha-se a si próprio enquanto o agente trabalha. */
+function iaMark(busy = false) {
+  const m = el("span", busy ? "ia-mark busy" : "ia-mark");
+  m.setAttribute("aria-hidden", "true");
+  return m;
+}
+
 function scrollChat(force = false) {
   const l = ia.log;
   if (force || l.scrollHeight - l.scrollTop - l.clientHeight < 80) l.scrollTop = l.scrollHeight;
 }
 
-function drawMsg(m) {
-  if (m.role === "user") {
-    const box = el("div", "msg user");
-    const parts = Array.isArray(m.content) ? m.content : [{ type: "text", text: m.content }];
-    const imgs = parts.filter((p) => p.type === "image_url");
-    if (imgs.length) {
-      const row = el("div", "msg-imgs");
-      imgs.forEach((p, i) => {
-        const img = el("img");
-        img.src = p.image_url.url;
-        img.alt = `Imagem ${m._imgs?.[i] ?? i + 1}`;
-        img.title = img.alt;
-        row.append(img);
-      });
-      box.append(row);
-    }
-    const text = m._text ?? parts.filter((p) => p.type === "text").map((p) => p.text).join("\n");
-    if (text) box.append(el("p", "", text));
-    ia.log.append(box);
-  } else if (m.role === "assistant") {
-    if (m.content) {
+function drawChat() {
+  ia.past.hidden = true;
+  $("chatPastBtn").setAttribute("aria-pressed", "false");
+  ia.log.hidden = false;
+  ia.log.replaceChildren();
+  ia.turn = null;
+  if (!iaCfg()) {
+    ia.log.append(el("div", "chat-empty", [
+      el("p", "", "Escolhe o provedor e o modelo para começar"),
+      button("Provedor de IA", "btn primary", openProvider),
+    ]));
+    return;
+  }
+  const msgs = ia.conv?.msgs || [];
+  if (!msgs.length) {
+    const sugs = el("div", "chat-sugs");
+    for (const s of IA_SUGGEST) sugs.append(button(s, "chat-sug", () => sendChat(s)));
+    ia.log.append(el("div", "chat-empty", [
+      el("p", "", "Lê a pasta e o documento aberto, escreve, organiza e responde"),
+      sugs,
+    ]));
+    return;
+  }
+  let tv = null;
+  for (const m of msgs) {
+    if (m.role === "user") { drawUser(m); tv = null; continue; }
+    tv ||= newTurn(false);
+    if (m.role === "assistant") addAssistant(tv, m);
+    else if (m.role === "tool") addToolResult(tv, m);
+  }
+  scrollChat(true);
+}
+
+function drawUser(m) {
+  const box = el("div", "msg user");
+  const parts = Array.isArray(m.content) ? m.content : [{ type: "text", text: m.content }];
+  const imgs = parts.filter((p) => p.type === "image_url");
+  if (imgs.length) {
+    const row = el("div", "msg-imgs");
+    imgs.forEach((p, i) => {
+      const img = el("img");
+      img.src = p.image_url.url;
+      img.alt = `Imagem ${m._imgs?.[i] ?? i + 1}`;
+      img.title = img.alt;
+      row.append(img);
+    });
+    box.append(row);
+  }
+  const text = m._text ?? parts.filter((p) => p.type === "text").map((p) => p.text).join("\n");
+  if (text) box.append(el("p", "", text));
+  ia.log.append(box);
+}
+
+/**
+ * Uma resposta do agente: assinatura (logo + Agente + estado), o bloco
+ * "pensamento e tarefas" (abre e fecha) e o texto final.
+ */
+function newTurn(busy) {
+  const status = el("span", "turn-status");
+  const mark = iaMark(busy);
+  const sign = el("div", "turn-sign", [mark, el("span", "turn-name", "Agente"), status]);
+  const list = el("div", "work-list");
+  const sum = el("summary", "work-sum");
+  const work = el("details", "work", [sum, list]);
+  work.open = ia.showWork;
+  work.hidden = true;
+  const root = el("div", "turn", [sign, work]);
+  ia.log.append(root);
+  const tv = { root, mark, status, work, sum, list, steps: 0, thought: false, last: null };
+  drawSum(tv);
+  return tv;
+}
+
+function setStatus(tv, text) {
+  tv.status.textContent = text || "";
+}
+
+function drawSum(tv) {
+  const parts = [];
+  if (tv.thought) parts.push("Pensou");
+  if (tv.steps) parts.push(`${tv.steps} ${tv.steps === 1 ? "tarefa" : "tarefas"}`);
+  tv.sum.textContent = parts.join(" · ") || "Pensamento e tarefas";
+  tv.work.hidden = !parts.length;
+}
+
+/** Pensamento (texto do raciocínio do modelo), dentro do bloco de tarefas. */
+function addThink(tv, text) {
+  if (!text) return null;
+  const t = el("div", "think", text);
+  tv.list.append(t);
+  tv.thought = true;
+  drawSum(tv);
+  return t;
+}
+
+function addAssistant(tv, m) {
+  addThink(tv, m._think);
+  if (m.content) {
+    if (m.tool_calls?.length) {
+      // Texto a meio do trabalho: fica junto das tarefas
+      tv.list.append(el("div", "work-note", m.content));
+    } else {
       const box = el("div", "msg bot doc");
       box.textContent = m.content;
-      ia.log.append(box);
+      tv.root.append(box);
       renderBot(box, m.content);
     }
-    for (const c of m.tool_calls || []) {
-      const s = el("div", "step", describeCall(c.function.name, parseArgs(c.function.arguments)));
-      s.dataset.call = c.id;
-      s.dataset.state = "run";
-      ia.log.append(s);
-    }
-  } else if (m.role === "tool") {
-    const s = ia.log.querySelector(`.step[data-call="${CSS.escape(m.tool_call_id)}"]`);
-    if (s) {
-      s.textContent = m._label || s.textContent;
-      s.dataset.state = m._ok === false ? "bad" : "ok";
-    }
   }
+  for (const c of m.tool_calls || []) {
+    const s = el("div", "step", describeCall(c.function.name, parseArgs(c.function.arguments)));
+    s.dataset.call = c.id;
+    s.dataset.state = "run";
+    tv.list.append(s);
+    tv.steps++;
+  }
+  drawSum(tv);
+}
+
+function addToolResult(tv, m) {
+  const s = tv.list.querySelector(`.step[data-call="${CSS.escape(m.tool_call_id)}"]`);
+  if (!s) return;
+  s.textContent = m._label || s.textContent;
+  s.dataset.state = m._ok === false ? "bad" : "ok";
 }
 
 async function renderBot(box, md) {
@@ -395,10 +549,27 @@ ia.log.addEventListener("click", (e) => {
   }
 });
 
+// Abrir ou fechar um bloco passa a ser a preferência para os seguintes
+ia.log.addEventListener("toggle", (e) => {
+  if (!e.target.matches?.(".work") || e.target.hidden) return;
+  if (ia.showWork !== e.target.open) {
+    ia.showWork = e.target.open;
+    store.set("iaWork", ia.showWork);
+    drawHead();
+  }
+}, true);
+
+ia.workBtn.addEventListener("click", () => {
+  ia.showWork = !ia.showWork;
+  store.set("iaWork", ia.showWork);
+  for (const d of ia.log.querySelectorAll(".work")) d.open = ia.showWork;
+  drawHead();
+});
+
 function showError(text, retry) {
   const box = el("div", "msg err", [el("p", "", text)]);
   if (retry) box.append(button("Tentar outra vez", "btn sm", () => { box.remove(); runAgent(); }));
-  ia.log.append(box);
+  (ia.turn?.root || ia.log).append(box);
   scrollChat(true);
 }
 
@@ -426,7 +597,7 @@ function drawPast() {
 }
 
 async function openConv(id) {
-  if (ia.busy) { toast("Espera que o assistente acabe ou pára-o"); return; }
+  if (ia.busy) { toast("Espera que o agente acabe ou pára-o"); return; }
   const c = await iaLoad(`conversa-${id}.json`, null);
   if (!c) { toast("Não foi possível abrir a conversa"); return; }
   ia.conv = c;
@@ -444,7 +615,7 @@ async function deleteConv(id) {
 }
 
 function newConv() {
-  if (ia.busy) { toast("Espera que o assistente acabe ou pára-o"); return; }
+  if (ia.busy) { toast("Espera que o agente acabe ou pára-o"); return; }
   ia.conv = null;
   store.del("iaConv");
   drawChat();
@@ -561,29 +732,26 @@ function setBusy(b) {
 async function sendChat(text) {
   if (ia.busy) return;
   await iaInit();
-  if (!ia.cfg?.model) { openProvider(); return; }
+  if (!iaCfg()) { openProvider(); return; }
   text = (text || "").trim();
   if (!text && !ia.atts.length) return;
   if (!ia.conv) ia.conv = { id: String(Date.now()), title: "", created: Date.now(), updated: Date.now(), imgs: 0, msgs: [] };
   const c = ia.conv;
-  let content = text;
-  const m = { role: "user", content, _text: text };
+  const m = { role: "user", content: text, _text: text };
   if (ia.atts.length) {
     const nums = ia.atts.map(() => ++c.imgs);
     const names = ia.atts.map((a, i) => `Imagem ${nums[i]} (${a.name})`).join(", ");
-    content = [{ type: "text", text: `${text || "Imagens juntadas"}\n\n[Juntei: ${names}]` },
+    m.content = [{ type: "text", text: `${text || "Imagens juntadas"}\n\n[Juntei: ${names}]` },
       ...ia.atts.map((a) => ({ type: "image_url", image_url: { url: a.url } }))];
-    m.content = content;
     m._imgs = nums;
   }
   if (!c.title) c.title = (text || "Imagens").replace(/\s+/g, " ").slice(0, 70);
-  if (!c.msgs.length) ia.log.replaceChildren();
-  c.msgs.push(m);
+  if (!c.msgs.length || ia.log.hidden) { c.msgs.push(m); drawChat(); }
+  else { c.msgs.push(m); drawUser(m); }
   ia.input.value = "";
   fitInput();
   ia.atts = [];
   drawAtts();
-  if (ia.log.hidden) drawChat(); else drawMsg(m);
   scrollChat(true);
   await runAgent();
 }
@@ -599,37 +767,52 @@ function stopAgent() {
 
 async function runAgent() {
   if (ia.busy || !ia.conv) return;
+  const cfg = iaCfg();
+  if (!cfg) { openProvider(); return; }
   setBusy(true);
   ia.stop = false;
   const conv = ia.conv;
+  const tv = ia.turn = newTurn(true);
   try {
     for (let step = 0; step < IA_MAX_STEPS && !ia.stop; step++) {
-      const res = await callModel();
+      const res = await callModel(cfg, tv);
       if (!res) break;
       const m = { role: "assistant", content: res.content || "" };
+      if (res.reasoning) m._think = res.reasoning;
       if (res.tool_calls.length) {
         m.tool_calls = res.tool_calls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } }));
       }
-      if (!m.content && !m.tool_calls) m.content = ia.stop ? "" : "(sem resposta)";
-      if (m.content || m.tool_calls) { conv.msgs.push(m); if (ia.conv === conv) drawMsg(m); }
+      if (!m.content && !m.tool_calls && !ia.stop) m.content = "(sem resposta)";
+      if (m.content || m.tool_calls || m._think) {
+        conv.msgs.push(m);
+        if (ia.conv === conv) addAssistant(tv, m);
+      }
       scrollChat();
       if (!m.tool_calls) break;
       // Cada chamada tem de ter resposta, mesmo depois de parar
       for (const c of m.tool_calls) {
         let out;
+        const args = parseArgs(c.function.arguments);
         if (ia.stop) out = { text: "Parado pela pessoa antes de executar", label: "Parado", ok: false };
-        else out = await runTool(c.function.name, parseArgs(c.function.arguments));
+        else {
+          setStatus(tv, describeCall(c.function.name, args));
+          out = await runTool(c.function.name, args);
+        }
         const tm = { role: "tool", tool_call_id: c.id, content: out.text, _label: out.label, _ok: out.ok };
         conv.msgs.push(tm);
-        if (ia.conv === conv) drawMsg(tm);
+        if (ia.conv === conv) addToolResult(tv, tm);
         scrollChat();
       }
       await saveConv();
-      if (step === IA_MAX_STEPS - 1) showError("O assistente parou ao fim de muitos passos. Pede para continuar se faltar alguma coisa");
+      if (step === IA_MAX_STEPS - 1) showError("O agente parou ao fim de muitos passos. Pede para continuar se faltar alguma coisa");
     }
+    if (ia.stop) setStatus(tv, "Parado");
   } catch (e) {
     showError(String(e), true);
   } finally {
+    tv.mark.classList.remove("busy");
+    if (!ia.stop) setStatus(tv, "");
+    ia.turn = null;
     setBusy(false);
     ia.stop = false;
     await saveConv();
@@ -637,27 +820,28 @@ async function runAgent() {
   }
 }
 
-async function callModel() {
+async function callModel(cfg, tv) {
   const id = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   ia.req = id;
-  const box = el("div", "msg bot live");
-  box.append(el("span", "typing", "A pensar"));
-  ia.log.append(box);
-  scrollChat();
-  ia.live = { id, el: box, text: "" };
+  setStatus(tv, "A pensar");
+  ia.live = { id, tv, text: "", think: "", textEl: null, thinkEl: null };
   const stopped = new Promise((r) => { ia.onStop = () => r("stop"); });
+  const live = ia.live;
   try {
     const res = await Promise.race([
-      invoke("ia_chat", { id, url: ia.cfg.url, model: ia.cfg.model, messages: apiMessages(), tools: IA_TOOLS }),
+      invoke("ia_chat", { req: { id, provider: cfg.id, url: cfg.url, model: cfg.model, messages: apiMessages(), tools: IA_TOOLS } }),
       stopped,
     ]);
-    if (res === "stop") return ia.live.text ? { content: ia.live.text, tool_calls: [] } : null;
+    if (res === "stop") return live.text ? { content: live.text, reasoning: live.think, tool_calls: [] } : null;
     return res;
   } catch (e) {
-    if (ia.stop) return ia.live.text ? { content: ia.live.text, tool_calls: [] } : null;
+    if (ia.stop) return live.text ? { content: live.text, reasoning: live.think, tool_calls: [] } : null;
     throw e;
   } finally {
-    box.remove();
+    // O texto a chegar dá lugar à versão final (Markdown formatado)
+    live.textEl?.remove();
+    live.thinkEl?.remove();
+    if (!tv.list.children.length) { tv.thought = false; drawSum(tv); }
     ia.live = null;
     ia.req = null;
     ia.onStop = null;
@@ -668,13 +852,25 @@ T?.event?.listen("ia-delta", (e) => {
   const d = e.payload;
   const live = ia.live;
   if (!live || d.id !== live.id) return;
+  const tv = live.tv;
+  if (d.think) {
+    live.think += d.think;
+    if (!live.thinkEl) {
+      live.thinkEl = addThink(tv, " ");
+    }
+    live.thinkEl.textContent = live.think;
+    if (!live.text) setStatus(tv, "A pensar");
+  }
   if (d.text) {
     live.text += d.text;
-    live.el.textContent = live.text;
+    if (!live.textEl) {
+      live.textEl = el("div", "msg bot live");
+      tv.root.append(live.textEl);
+    }
+    live.textEl.textContent = live.text;
+    setStatus(tv, "A escrever");
   }
-  if (d.tool) {
-    live.el.replaceChildren(...(live.text ? [document.createTextNode(live.text)] : []), el("span", "typing", `A preparar: ${TOOL_NAMES[d.tool] || d.tool}`));
-  }
+  if (d.tool) setStatus(tv, `A preparar: ${TOOL_NAMES[d.tool] || d.tool}`);
   scrollChat();
 });
 
@@ -684,6 +880,7 @@ function apiMessages() {
   const out = [{ role: "system", content: systemPrompt() }];
   const recent = msgs.length - 16;
   msgs.forEach((m, i) => {
+    if (m.role === "assistant" && !m.content && !m.tool_calls) return; // só pensamento
     const o = { role: m.role, content: m.content };
     if (m.tool_calls) { o.tool_calls = m.tool_calls; if (!o.content) o.content = null; }
     if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
@@ -717,7 +914,7 @@ function systemPrompt() {
   const mem = ia.memory.length ? ia.memory.map((m) => `- ${m}`).join("\n") : "(vazia)";
   const fmt = new Intl.DateTimeFormat("pt", { dateStyle: "medium" });
   const past = ia.index.filter((c) => c.id !== ia.conv?.id).slice(0, 8).map((c) => `- ${fmt.format(c.updated)}: ${c.title} (id ${c.id})`).join("\n") || "(nenhuma)";
-  return `És o assistente do MD Control, um leitor e editor de arquivos Markdown para Windows feito pela EZZO Digital. Trabalhas dentro do programa, ao lado da pessoa, e usas as ferramentas para ler, escrever e organizar os arquivos dela.
+  return `És o Agente do MD Control, um leitor e editor de arquivos Markdown para Windows feito pela EZZO Digital. Trabalhas dentro do programa, ao lado da pessoa, e usas as ferramentas para ler, escrever e organizar os arquivos dela.
 
 Como falar
 - Em português, curto e directo. Diz "arquivo" (nunca "ficheiro") e "guardar" (nunca "salvar").
