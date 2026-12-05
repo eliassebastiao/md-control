@@ -114,6 +114,30 @@
       for (const k of [...fs.keys()]) if (k === old || k.startsWith(old + "\\")) fs.delete(k);
     },
     search_dir: ({ path, query, case: cs }) => search(path, query, cs),
+    move_path: ({ path, dir }) => {
+      const old = find(path), np = `${find(dir) || fail("A pasta de destino não existe")}\\${base(old)}`;
+      if (find(np) !== undefined) fail("Já existe um arquivo ou pasta com esse nome no destino");
+      for (const k of [...fs.keys()]) {
+        if (k === old || k.startsWith(old + "\\")) { const v = fs.get(k); fs.delete(k); fs.set(np + k.slice(old.length), v); }
+      }
+      return np;
+    },
+    save_image: ({ name }) => `imagens/${name || "imagem-1"}.png`,
+    // Assistente: fornecedor falso. Chaves em memória, conversas no localStorage
+    ia_key_set: ({ url, key }) => { if (key) keys.set(url, key); else keys.delete(url); },
+    ia_key_has: ({ url }) => keys.has(url) || url.includes("localhost"),
+    ia_models: async ({ url }) => {
+      await wait(400);
+      if (!url.startsWith("http")) fail("O endereço tem de começar por https:// ou http://");
+      if (url.includes("erro")) fail("A chave foi recusada pelo fornecedor: Invalid API key");
+      return ["gpt-5", "gpt-5-mini", "claude-opus-5-5", "claude-sonnet-5-5", "llama3:8b", "gemini-2.5-pro"];
+    },
+    ia_chat: (args) => fakeChat(args),
+    ia_cancel: ({ id }) => { cancelled.add(id); },
+    ia_read: ({ name }) => localStorage.getItem(`mockia:${name}`),
+    ia_write: ({ name, content }) => { localStorage.setItem(`mockia:${name}`, content); },
+    ia_remove: ({ name }) => { localStorage.removeItem(`mockia:${name}`); },
+    ia_image: () => fail("Simulação: sem imagens do disco no navegador"),
     // #update no endereço: há uma versão nova; #portatil: versão portátil
     check_update: () => (location.hash.includes("update") ? { version: "1.0.0", notes: "Notas", portable: location.hash.includes("portatil") } : null),
     install_update: async () => {
@@ -123,6 +147,62 @@
   };
 
   const listeners = {};
+  const keys = new Map();
+  const cancelled = new Set();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // Modelo falso: pede uma ferramenta conforme a pergunta e depois responde em streaming
+  async function fakeChat({ id, messages }) {
+    const last = messages[messages.length - 1];
+    const user = [...messages].reverse().find((m) => m.role === "user");
+    const q = (typeof user.content === "string" ? user.content : user.content[0].text).toLowerCase();
+    const call = (name, args) => {
+      listeners["ia-delta"]?.({ payload: { id, text: "", tool: name } });
+      return { content: "", tool_calls: [{ id: `c${Date.now()}`, name, arguments: JSON.stringify(args) }], finish: "tool_calls" };
+    };
+    await wait(300);
+    if (last.role === "user") {
+      if (q.includes("erro")) fail("O fornecedor recusou por excesso de pedidos ou falta de saldo: sem saldo");
+      if (q.includes("escreve")) return call("escrever_documento", { texto: `# Notas da reunião
+
+## Decisões
+
+- Lançar a versão 1.0.0
+- Assinar em nome da EZZO Digital
+
+| Tarefa | Quem |
+| --- | --- |
+| Testar | Elias |
+`, como: "substituir_tudo" });
+      if (q.includes("edita")) return call("editar_documento", { edicoes: [{ procurar: "Decisões", substituir: "Decisões tomadas" }] });
+      if (q.includes("pasta")) return call("listar_pasta", {});
+      if (q.includes("cria")) return call("criar_arquivo", { caminho: "notas/ideias.md", conteudo: `# Ideias
+` });
+      if (q.includes("apaga")) return call("apagar", { caminho: "docs/notas.txt" });
+      if (q.includes("lembra")) return call("memoria", { accao: "lembrar", texto: "Prefere títulos curtos" });
+      return call("ler_documento", {});
+    }
+    const reply = last.content.startsWith("Erro")
+      ? "Não consegui: " + last.content
+      : `Feito. **Resumo**:
+
+- O documento tem títulos, listas e uma tabela
+- Está tudo em Markdown limpo
+
+| Item | Estado |
+| --- | --- |
+| Leitura | ok |
+
+Mais detalhes em [unslop](https://github.com/heydamir/unslop).`;
+    let out = "";
+    for (const part of reply.match(/.{1,12}/gs)) {
+      if (cancelled.has(id)) fail("Parado");
+      await wait(40);
+      out += part;
+      listeners["ia-delta"]?.({ payload: { id, text: part, tool: null } });
+    }
+    return { content: out, tool_calls: [], finish: "stop" };
+  }
   window.__TAURI__ = {
     event: { listen: (name, fn) => { listeners[name] = fn; return Promise.resolve(noop); } },
     window: { getCurrentWindow: () => win },
