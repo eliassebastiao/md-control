@@ -1,0 +1,125 @@
+# MD Control
+
+Leitor e editor de arquivos Markdown para Windows, feito em Rust com [Tauri 2](https://tauri.app).
+
+Dás duplo clique num `.md` e ele abre formatado. Podes mudar para o código com números de linha, editar e guardar no mesmo arquivo.
+
+## Instalar
+
+Descarrega a versão mais recente em **[Releases](https://github.com/eliassebastiao/md-control/releases)**:
+
+| Arquivo | Para quê |
+| --- | --- |
+| `MD Control_x.y.z_x64-setup.exe` | Instalador. Regista o programa no Windows |
+| `MD Control_x.y.z_x64_portatil.zip` | Versão portátil, sem instalar. Corre a partir de uma pen ou pasta |
+
+O instalador pergunta se instalas **só para ti** (não pede administrador) ou **para todos os utilizadores** do computador.
+
+### Aviso "O Windows protegeu o seu PC"
+
+O instalador ainda não tem assinatura digital, por isso o Windows mostra um aviso azul do SmartScreen. Para continuar: **Mais informações → Executar mesmo assim**.
+
+### Abrir os `.md` sempre com o MD Control
+
+O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o utilizador que escolhe. Há três caminhos:
+
+1. No MD Control, carrega em **Abrir sempre com o MD Control** (aviso no topo) ou **⋯ → Tornar predefinido para .md**. Abre as Definições do Windows na página certa: escolhe **MD Control** para `.md`.
+2. No Explorador, clique direito num `.md` → **Abrir com** → **Escolher outra aplicação** → **MD Control** → **Sempre**.
+3. **Definições → Aplicações → Aplicações predefinidas → MD Control**.
+
+## O que faz
+
+**Leitura e edição**
+- **Ler**: Markdown formatado — títulos, listas, tarefas, tabelas, citações, código, notas de rodapé e imagens locais
+- **Código**: o texto com números de linha e a linha actual destacada
+- **Lado a lado**: código e resultado, actualizado enquanto escreves
+- Listas continuam ao carregar em Enter; `Tab` e `Shift Tab` indentam
+- Mantém as quebras de linha do arquivo (CRLF ou LF) e o BOM
+- Guarda de forma segura: escreve primeiro num temporário e só depois substitui o original
+- Avisa antes de fechar ou trocar de arquivo com alterações por guardar (o ponto azul junto ao nome)
+- Links para outros `.md` abrem no programa; links da web abrem no navegador
+- Tema claro e escuro, que segue o Windows por defeito
+- O HTML perigoso dentro do Markdown é removido antes de mostrar
+
+**Integração com o Windows**
+- **Abrir com** para `.md`, `.markdown`, `.mdown` e `.mkd`
+- **Abrir com MD Control** no clique direito de qualquer `.md`. No Windows 11 está em **Mostrar mais opções**
+- **Novo → Documento Markdown** no clique direito numa pasta
+- Ícone próprio para os arquivos `.md`
+- Uma só instância: abrir outro arquivo usa uma janela vazia, foca a janela que já o tem aberto, ou abre uma janela nova
+- Arquivos recentes na lista de atalhos (clique direito no ícone da barra de tarefas)
+- Lembra o tamanho e a posição das janelas
+- Arrastar um ou vários `.md` para a janela
+- **Mostrar no Explorador**
+- A versão portátil pode registar-se no Windows (só para o utilizador actual)
+
+### Atalhos
+
+| Atalho | Acção |
+| --- | --- |
+| `Ctrl O` | Abrir |
+| `Ctrl S` | Guardar |
+| `Ctrl Shift S` | Guardar como |
+| `Ctrl N` | Novo arquivo |
+| `Ctrl Shift N` | Nova janela |
+| `Ctrl 1` `Ctrl 2` `Ctrl 3` | Ler, Código, Lado a lado |
+| `Ctrl +` `Ctrl −` `Ctrl 0` | Zoom |
+
+## Compilação
+
+### Automática (GitHub Actions)
+
+Cada envio para `main` compila numa máquina Windows do GitHub. O instalador e a versão portátil ficam em **Actions → Windows → (a execução) → Artifacts**.
+
+Para publicar uma versão:
+
+1. Muda `version` em `src-tauri/tauri.conf.json` e `src-tauri/Cargo.toml` (ex.: `0.2.0`)
+2. Cria e envia a etiqueta:
+   ```powershell
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+3. O GitHub cria a versão em **Releases** com os arquivos.
+
+### No teu PC
+
+1. **Rust**: corre `rustup-init.exe` de <https://rustup.rs>. Aceita as opções por defeito, que incluem as ferramentas C++ da Microsoft.
+2. **Tauri CLI**:
+   ```powershell
+   cargo install tauri-cli --version "^2" --locked
+   ```
+3. Experimentar e compilar:
+   ```powershell
+   cd "E:\EZZO Workspace\MD Control\src-tauri"
+   cargo tauri dev                    # abre o programa em modo de desenvolvimento
+   cargo tauri dev -- -- exemplo.md   # já com um arquivo
+   cargo tauri build                  # gera o instalador em target\release\bundle\nsis
+   cargo test                         # testes
+   ```
+
+## Estrutura
+
+```
+MD Control/
+├── .github/workflows/windows.yml   compilação automática
+├── src-tauri/
+│   ├── src/main.rs        janelas, abrir, guardar, instância única
+│   ├── src/markdown.rs    Markdown → HTML seguro (pulldown-cmark + ammonia)
+│   ├── src/winshell.rs    registo no Windows, predefinido, lista de atalhos
+│   ├── windows/hooks.nsh  o que o instalador escreve no registo do Windows
+│   ├── tauri.conf.json    janela, instalador, associação .md
+│   ├── capabilities/      permissões das janelas
+│   └── icons/             ícone do programa e dos arquivos .md
+├── ui/                    interface (HTML, CSS, JS sem dependências)
+└── ROADMAP.md             plano das próximas fases
+```
+
+## Créditos
+
+- Design segundo **unslop** de Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) — <https://github.com/heydamir/unslop> — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A direcção de design está no topo de `ui/styles.css`.
+- Fontes **IBM Plex Sans** e **IBM Plex Mono**, © IBM Corp., [SIL Open Font License 1.1](ui/fonts/OFL-IBM-Plex.txt).
+- [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia).
+
+## Licença
+
+[MIT](LICENSE). O material de terceiros mantém a sua licença.

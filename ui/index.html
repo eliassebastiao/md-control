@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MD Control</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Ícones (traço 1.5, 16px) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-read" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+      <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+      <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app" id="app" data-mode="read" data-empty="true">
+    <header class="bar">
+      <div class="doc-id">
+        <svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4"/><rect x="4" y="4.5" width="5" height="1.5" rx=".75" fill="#fff"/><rect x="4" y="7.5" width="8" height="1" rx=".5" fill="#fff"/><rect x="4" y="10" width="6" height="1" rx=".5" fill="#fff"/></svg>
+        <span class="doc-name" id="docName">MD Control</span>
+        <span class="ink" id="ink" title="Alterações por guardar" hidden></span>
+        <span class="doc-path" id="docPath"></span>
+      </div>
+
+      <nav class="modes" id="modes" aria-label="Modo de visualização">
+        <button class="mode" data-mode="read" title="Ler (Ctrl 1)"><svg class="ic"><use href="#i-read"/></svg>Ler</button>
+        <button class="mode" data-mode="code" title="Código (Ctrl 2)"><svg class="ic"><use href="#i-code"/></svg>Código</button>
+        <button class="mode" data-mode="split" title="Lado a lado (Ctrl 3)"><svg class="ic"><use href="#i-split"/></svg>Lado a lado</button>
+      </nav>
+
+      <div class="actions">
+        <button class="btn" id="btnOpen" title="Abrir (Ctrl O)"><svg class="ic"><use href="#i-open"/></svg>Abrir</button>
+        <button class="btn primary" id="btnSave" title="Guardar (Ctrl S)" disabled>Guardar</button>
+        <div class="menu-wrap">
+          <button class="btn icon" id="btnMore" aria-haspopup="menu" aria-expanded="false" title="Mais"><svg class="ic"><use href="#i-more"/></svg></button>
+          <div class="menu" id="menu" role="menu" hidden>
+            <button role="menuitem" data-act="new">Novo arquivo<span class="keys"><kbd>Ctrl</kbd><kbd>N</kbd></span></button>
+            <button role="menuitem" data-act="window">Nova janela<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>N</kbd></span></button>
+            <button role="menuitem" data-act="saveas">Guardar como<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></span></button>
+            <button role="menuitem" data-act="reveal" id="miReveal">Mostrar no Explorador</button>
+            <div class="sep"></div>
+            <button role="menuitem" data-act="default" id="miDefault" hidden>Tornar predefinido para .md</button>
+            <button role="menuitem" data-act="theme"><span id="themeLabel">Tema escuro</span></button>
+            <button role="menuitem" data-act="about">Sobre o MD Control</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="notice" id="notice" hidden>
+      <span id="noticeText">Os arquivos .md ainda abrem noutro programa</span>
+      <button class="btn sm" id="noticeGo">Abrir sempre com o MD Control</button>
+      <button class="btn sm icon quiet" id="noticeClose" title="Agora não" aria-label="Agora não"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <main class="stage">
+      <!-- Sem arquivo -->
+      <section class="empty" id="empty">
+        <div class="empty-inner">
+          <h1>Abre um arquivo Markdown</h1>
+          <p class="lead">Lê formatado, edita o código com números de linha e guarda no mesmo arquivo</p>
+          <div class="empty-actions">
+            <button class="btn primary lg" data-act="open">Abrir arquivo</button>
+            <button class="btn lg" data-act="new">Novo arquivo</button>
+          </div>
+          <p class="hint">ou arrasta um arquivo <code>.md</code> para esta janela</p>
+
+          <div class="recent" id="recentBox" hidden>
+            <h2>Recentes</h2>
+            <ul id="recentList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editor de código -->
+      <section class="pane editor" id="editorPane">
+        <div class="gutter" id="gutter" aria-hidden="true"><div class="gutter-nums" id="gutterNums"></div><div class="gutter-cur" id="gutterCur">1</div></div>
+        <div class="code-wrap">
+          <div class="cur-line" id="curLine"></div>
+          <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Código Markdown"></textarea>
+        </div>
+      </section>
+
+      <!-- Leitura -->
+      <section class="pane preview" id="previewPane" tabindex="-1">
+        <article class="doc" id="doc"></article>
+      </section>
+
+      <div class="drop" id="drop" hidden><p>Larga para abrir</p></div>
+    </main>
+
+    <footer class="status">
+      <span id="stPos">Ln 1, Col 1</span>
+      <span id="stWords">0 palavras</span>
+      <span class="push"></span>
+      <span id="stEol">LF</span>
+      <span id="stEnc">UTF-8</span>
+      <span>Markdown</span>
+    </footer>
+  </div>
+
+  <!-- Confirmar alterações por guardar -->
+  <div class="scrim" id="dlg" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <h2 id="dlgTitle">Guardar alterações?</h2>
+      <p id="dlgText">Se não guardares, as alterações perdem-se</p>
+      <div class="dialog-actions">
+        <button class="btn" data-r="discard">Não guardar</button>
+        <span class="push"></span>
+        <button class="btn" data-r="cancel">Cancelar</button>
+        <button class="btn primary" data-r="save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sobre -->
+  <div class="scrim" id="about" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">MD Control 0.2.0</h2>
+      <p>Leitor e editor de arquivos Markdown, feito em Rust com Tauri</p>
+      <p class="small">Design segundo <a href="https://github.com/heydamir/unslop">unslop</a> de Damir Sokolovsky (@heydamir), CC BY 4.0. Fontes IBM Plex Sans e Plex Mono, SIL Open Font License</p>
+      <div class="dialog-actions"><span class="push"></span><button class="btn primary" data-close>Fechar</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
