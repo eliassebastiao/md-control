@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Gera preview.html: a interface do MD Control num navegador, sem Tauri.
+
+Uso (na raiz do repositório):
+    python3 tools/preview/build.py            # cria tools/preview/preview.html
+    python3 tools/preview/shots.py            # tira capturas (precisa de Playwright)
+
+O mock em mock.js imita os comandos Rust (window.__TAURI__.core.invoke).
+render_markdown usa o HTML pré-gerado de exemplo.md (com python-markdown,
+se estiver instalado) e uma conversão mínima para qualquer outro texto.
+Isto serve para ver o design e testar a lógica da interface; não substitui
+compilar e testar no Windows.
+"""
+import json
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+UI = ROOT / "ui"
+
+sample = (HERE / "exemplo.md").read_text(encoding="utf-8")
+try:
+    import markdown  # pip install markdown
+    html = markdown.markdown(sample, extensions=["tables", "fenced_code", "footnotes"])
+    html = html.replace("<li>[x] ", '<li><input type="checkbox" checked=""> ').replace(
+        "<li>[ ] ", '<li><input type="checkbox"> ')
+except ImportError:
+    html = ""
+
+page = (UI / "index.html").read_text(encoding="utf-8")
+page = page.replace('href="styles.css"', 'href="../../ui/styles.css"')
+for img in ("logo-preto.png", "logo-branco.png"):
+    page = page.replace(f'src="{img}"', f'src="../../ui/{img}"')
+inject = (
+    "<script>window.__MOCK_SRC=" + json.dumps(sample) + ";window.__MOCK_HTML=" + json.dumps(html) + ";</script>\n"
+    '<script src="mock.js"></script>\n<script src="../../ui/app.js"></script>'
+)
+page = page.replace('<script src="app.js"></script>', inject)
+(HERE / "preview.html").write_text(page, encoding="utf-8")
+print("Criado", HERE / "preview.html")
