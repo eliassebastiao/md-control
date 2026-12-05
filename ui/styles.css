@@ -525,17 +525,25 @@ kbd {
 }
 .doc pre code { font: inherit; padding: 0; background: none; border-radius: 0; }
 
+/* Tabelas: grelha com moldura, cabeçalho elevado e linhas alternadas, para ler como uma planilha */
 .doc table {
   display: block; overflow: auto;
   width: max-content; max-width: 100%;
-  margin: 0 0 16px;
-  border-collapse: collapse;
+  margin: 0 0 24px;
+  border-collapse: separate; border-spacing: 0;
+  border: 1px solid var(--line-2); border-radius: 8px;
   font-size: 14px; line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
-.doc th, .doc td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.doc th { font-weight: 500; color: var(--text-2); border-bottom-color: var(--line-2); }
-.doc tr:last-child td { border-bottom: 0; }
+.doc th, .doc td {
+  padding: 8px 14px;
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: top;
+}
+.doc th:last-child, .doc td:last-child { border-right: 0; }
+.doc tbody tr:last-child td { border-bottom: 0; }
+.doc th { background: var(--raised); font-weight: 600; color: var(--text); border-bottom-color: var(--line-2); }
+.doc tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--raised) 50%, transparent); }
 .doc .align-left { text-align: left; }
 .doc .align-center { text-align: center; }
 .doc .align-right { text-align: right; }
@@ -596,8 +604,9 @@ kbd {
 .doc .mermaid-error { font-size: 13px; color: var(--negative); margin: 0 0 8px; }
 
 /* Front matter YAML */
-.doc table.front-matter { margin: 0 0 32px; font-size: 13px; line-height: 20px; color: var(--text-2); }
-.doc table.front-matter th { font: 400 12px/20px var(--mono); color: var(--muted); padding-right: 24px; border-bottom-color: var(--line); }
+.doc table.front-matter { margin: 0 0 32px; font-size: 13px; line-height: 20px; color: var(--text-2); border: 0; border-radius: 0; }
+.doc table.front-matter th, .doc table.front-matter td { padding: 6px 24px 6px 0; border-right: 0; background: none; }
+.doc table.front-matter th { font: 400 12px/20px var(--mono); color: var(--muted); border-bottom-color: var(--line); }
 .doc table.front-matter td { color: var(--text-2); }
 
 /* ---------- Sumário ---------- */
