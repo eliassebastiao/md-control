@@ -280,7 +280,7 @@ async function exportHtml() {
     embed = r === "embed";
   }
   const base = t.doc.name.replace(/\.(md|markdown|mdown|mkd|txt)$/i, "");
-  const title = toc.items.find((h) => h.level === 1)?.text || base;
+  const title = parseHeadings(ui.src.value).find((h) => h.level === 1)?.text || base;
   try {
     const path = await invoke("pick_export", { name: `${base}.html`, dir: t.doc.dir || null });
     if (!path) return;

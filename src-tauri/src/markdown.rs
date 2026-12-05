@@ -487,16 +487,23 @@ mod tests {
 
     #[test]
     fn documento_grande_e_rapido() {
+        // 1000+ linhas: títulos, texto, listas, tabelas e código
         let mut src = String::new();
         for i in 0..100 {
-            src.push_str(&format!("## Secção {i}\n\nTexto **forte** e `código`.\n\n```rust\nfn f{i}() -> u32 {{ {i} }}\n```\n\n"));
+            src.push_str(&format!(
+                "## Secção {i}\n\nTexto **forte** e `código` com [link](a.md).\n\n- um\n- dois\n\n| a | b |\n|---|---|\n| {i} | x |\n\n```rust\nfn f{i}() -> u32 {{ {i} }}\n```\n"
+            ));
         }
+        assert!(src.lines().count() >= 1000);
         let t = std::time::Instant::now();
         render(&src);
         let first = t.elapsed();
+        // Ao escrever, só um bloco muda: os outros vêm da memória das cores
+        let src = src.replacen("Secção 50", "Secção cinquenta", 1);
         let t = std::time::Instant::now();
         render(&src);
         let again = t.elapsed();
+        eprintln!("1000 linhas: primeira {first:?}, a escrever {again:?}");
         // Em modo debug é mais lento; em release fica muito abaixo
         assert!(
             again.as_millis() < 1500,
