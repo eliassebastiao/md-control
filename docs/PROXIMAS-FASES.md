@@ -70,7 +70,7 @@ Tudo implementado na versão 0.4.0 (ver `ESTADO.md`, secção leitura.js). **O q
    - Acrescentar os dois aos créditos do README
    - Testar: o `exemplo.md` tem fórmulas e um fluxograma. Confirmar se o Mermaid precisa de `'unsafe-eval'` na CSP; se precisar, decidir com o dono do projecto
 2. Verificar na app real: imprimir para PDF, exportar HTML (abrir noutro PC), copiar código
-3. Medir o tempo do render num documento de 1000 linhas em release (critério: < 150 ms)
+3. ~~Medir o tempo do render num documento de 1000 linhas em release~~ Feito: 30 ms na primeira vez e 13 ms ao escrever, num documento de 1500 linhas (`cargo test --release documento_grande -- --nocapture`)
 
 As especificações originais ficam abaixo como referência.
 

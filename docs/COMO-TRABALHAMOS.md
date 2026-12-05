@@ -8,7 +8,7 @@
 
 ## Onde está o código
 
-- No PC do dono do projecto: `E:\EZZO Workspace\MD Control` (repositório Git local, ramo `main`, `origin` = `https://github.com/eliassebastiao/md-control.git`).
+- No PC do dono do projecto: `C:\EZZO\MD Control` (repositório Git local, ramo `main`, `origin` = `https://github.com/eliassebastiao/md-control.git`). Até 5 Dez 2026 esteve em `E:\EZZO Workspace\MD Control`; saiu de lá porque o disco E: começou a corromper arquivos. Não uses a pasta antiga.
 - No GitHub: `eliassebastiao/md-control` (público). O push inicial ainda não foi feito: confirma com `git ls-remote` antes de assumir que há algo lá.
 
 ## Ambiente

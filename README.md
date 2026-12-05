@@ -128,7 +128,7 @@ Para publicar uma versão:
    ```
 3. Experimentar e compilar:
    ```powershell
-   cd "E:\EZZO Workspace\MD Control\src-tauri"
+   cd "C:\EZZO\MD Control\src-tauri"
    cargo tauri dev                    # abre o programa em modo de desenvolvimento
    cargo tauri dev -- -- exemplo.md   # já com um arquivo
    cargo tauri build                  # gera o instalador em target\release\bundle\nsis
