@@ -123,16 +123,19 @@
       return np;
     },
     save_image: ({ name }) => `imagens/${name || "imagem-1"}.png`,
-    // Assistente: fornecedor falso. Chaves em memória, conversas no localStorage
-    ia_key_set: ({ url, key }) => { if (key) keys.set(url, key); else keys.delete(url); },
-    ia_key_has: ({ url }) => keys.has(url) || url.includes("localhost"),
+    // Agente. O navegador não liga a fornecedores reais (a chave fica no Cofre e os
+    // pedidos saem do Rust): sem #iafalso no endereço, avisa; com #iafalso, usa um
+    // fornecedor falso só para testar a interface. Conversas no localStorage
+    ia_key_set: ({ provider, key }) => { if (key) keys.set(provider, key); else keys.delete(provider); },
+    ia_key_has: ({ provider }) => keys.has(provider),
     ia_models: async ({ url }) => {
+      if (!fake) fail(NO_REAL);
       await wait(400);
       if (!url.startsWith("http")) fail("O endereço tem de começar por https:// ou http://");
       if (url.includes("erro")) fail("A chave foi recusada pelo fornecedor: Invalid API key");
       return ["gpt-5", "gpt-5-mini", "claude-opus-5-5", "claude-sonnet-5-5", "llama3:8b", "gemini-2.5-pro"];
     },
-    ia_chat: (args) => fakeChat(args),
+    ia_chat: ({ req }) => (fake ? fakeChat(req) : fail(NO_REAL)),
     ia_cancel: ({ id }) => { cancelled.add(id); },
     ia_read: ({ name }) => localStorage.getItem(`mockia:${name}`),
     ia_write: ({ name, content }) => { localStorage.setItem(`mockia:${name}`, content); },
@@ -149,6 +152,8 @@
   const listeners = {};
   const keys = new Map();
   const cancelled = new Set();
+  const fake = location.hash.includes("iafalso");
+  const NO_REAL = "O preview no navegador não liga a fornecedores de IA. Abre o MD Control (cargo tauri dev ou o instalador) para usar o agente";
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Modelo falso: pede uma ferramenta conforme a pergunta e depois responde em streaming
@@ -158,10 +163,14 @@
     const q = (typeof user.content === "string" ? user.content : user.content[0].text).toLowerCase();
     const call = (name, args) => {
       listeners["ia-delta"]?.({ payload: { id, text: "", tool: name } });
-      return { content: "", tool_calls: [{ id: `c${Date.now()}`, name, arguments: JSON.stringify(args) }], finish: "tool_calls" };
+      return { content: "", reasoning: "A pessoa quer que eu trate disto. Primeiro leio o documento.", tool_calls: [{ id: `c${Date.now()}`, name, arguments: JSON.stringify(args) }], finish: "tool_calls" };
     };
     await wait(300);
     if (last.role === "user") {
+      for (const part of ["A pessoa quer ", "que eu trate disto. ", "Primeiro leio o documento."]) {
+        await wait(120);
+        listeners["ia-delta"]?.({ payload: { id, text: "", think: part, tool: null } });
+      }
       if (q.includes("erro")) fail("O fornecedor recusou por excesso de pedidos ou falta de saldo: sem saldo");
       if (q.includes("escreve")) return call("escrever_documento", { texto: `# Notas da reunião
 
@@ -199,9 +208,9 @@ Mais detalhes em [unslop](https://github.com/heydamir/unslop).`;
       if (cancelled.has(id)) fail("Parado");
       await wait(40);
       out += part;
-      listeners["ia-delta"]?.({ payload: { id, text: part, tool: null } });
+      listeners["ia-delta"]?.({ payload: { id, text: part, think: "", tool: null } });
     }
-    return { content: out, tool_calls: [], finish: "stop" };
+    return { content: out, reasoning: "", tool_calls: [], finish: "stop" };
   }
   window.__TAURI__ = {
     event: { listen: (name, fn) => { listeners[name] = fn; return Promise.resolve(noop); } },
