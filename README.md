@@ -38,8 +38,16 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 
 **Leitura e edição**
 - **Ler**: Markdown formatado — títulos, listas, tarefas, tabelas, citações, código, notas de rodapé e imagens locais
-- **Código**: o texto com números de linha e a linha actual destacada
+- **Código**: o texto com cores de sintaxe, números de linha e a linha actual destacada
 - **Lado a lado**: código e resultado, actualizado enquanto escreves
+- **Separadores**: vários arquivos na mesma janela
+- **Procurar e substituir**, também no texto formatado
+- **Barra de formatação**: títulos, negrito, itálico, riscado, links, imagens, código, citações, listas, tarefas e tabelas
+- **Alinhar tabelas** com um atalho
+- **Imagens**: colar (`Ctrl V`), arrastar ou escolher; ficam numa pasta `imagens` ao lado do arquivo, com o link já escrito
+- **Quebra de linha** opcional e **verificação ortográfica** (idiomas instalados no Windows)
+- **Rascunhos automáticos**: se o PC desligar, ao abrir outra vez o programa oferece recuperar o que não foi guardado
+- Avisa quando o arquivo é alterado ou apagado por outro programa
 - Listas continuam ao carregar em Enter; `Tab` e `Shift Tab` indentam
 - Mantém as quebras de linha do arquivo (CRLF ou LF) e o BOM
 - Guarda de forma segura: escreve primeiro num temporário e só depois substitui o original
@@ -64,12 +72,23 @@ O Windows não deixa nenhum programa tornar-se predefinido sozinho: é sempre o 
 
 | Atalho | Acção |
 | --- | --- |
-| `Ctrl O` | Abrir |
+| `Ctrl O` | Abrir (vários arquivos de uma vez) |
 | `Ctrl S` | Guardar |
 | `Ctrl Shift S` | Guardar como |
 | `Ctrl N` | Novo arquivo |
 | `Ctrl Shift N` | Nova janela |
+| `Ctrl W` | Fechar separador |
+| `Ctrl Tab` `Ctrl Shift Tab` | Separador seguinte, anterior |
 | `Ctrl 1` `Ctrl 2` `Ctrl 3` | Ler, Código, Lado a lado |
+| `Ctrl F` `Ctrl H` | Procurar, substituir |
+| `F3` `Shift F3` | Resultado seguinte, anterior |
+| `Ctrl B` `Ctrl I` `Ctrl Shift X` | Negrito, itálico, riscado |
+| `Ctrl K` `Ctrl E` | Link, código |
+| `Ctrl Shift H` | Título (alterna entre `##`, `###` e texto) |
+| `Ctrl Shift Q` | Citação |
+| `Ctrl Shift 8` `7` `9` | Lista, lista numerada, tarefas |
+| `Alt Shift F` | Alinhar tabela |
+| `Alt Z` | Quebra de linha |
 | `Ctrl +` `Ctrl −` `Ctrl 0` | Zoom |
 
 ## Compilação
@@ -118,8 +137,16 @@ MD Control/
 │   ├── capabilities/      permissões das janelas
 │   └── icons/             ícone do programa e dos arquivos .md
 ├── ui/                    interface (HTML, CSS, JS sem dependências)
+├── docs/                  estado, forma de trabalhar, design, próximas fases, limpeza
+├── tools/preview/         interface no navegador com um falso Tauri (testes sem compilar)
+├── commit.cmd             duplo clique: grava os commits preparados (scripts/commit.ps1)
+├── CLAUDE.md              instruções para agentes de IA (começam por aqui)
 └── ROADMAP.md             plano das próximas fases
 ```
+
+## Contribuir
+
+Antes de mexer no código, lê [`CLAUDE.md`](CLAUDE.md) e a pasta [`docs/`](docs/): o estado actual, como trabalhamos, as regras de design e o que falta fazer, com critérios de aceitação.
 
 ## Créditos
 
