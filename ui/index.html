@@ -17,6 +17,25 @@
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
       <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12"/></symbol>
+      <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+      <symbol id="i-italic" viewBox="0 0 24 24"><path d="M19 4h-9M14 20H5M15 4 9 20"/></symbol>
+      <symbol id="i-strike" viewBox="0 0 24 24"><path d="M16 5H9.5a3.5 3.5 0 0 0-1.6 6.6M15 13.5A3.5 3.5 0 0 1 12.5 19H6M4 12h16"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+      <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 4v16M10 7h9M10 12h9M10 17h6"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".75"/><circle cx="4.5" cy="12" r=".75"/><circle cx="4.5" cy="18" r=".75"/></symbol>
+      <symbol id="i-olist" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 8h2M3.5 14.5a1.2 1.2 0 1 1 2 1L4 18h2.5"/></symbol>
+      <symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m4.5 8 1 1 2-2M13 8h8M3 16h6M13 16h8"/></symbol>
+      <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+      <symbol id="i-align" viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M8 8h8M8 12h8M8 16h8"/></symbol>
+      <symbol id="i-wrap" viewBox="0 0 24 24"><path d="M3 6h18M3 12h15a3 3 0 1 1 0 6h-4M3 18h7"/><path d="m16 16-2 2 2 2"/></symbol>
+      <symbol id="i-spell" viewBox="0 0 24 24"><path d="m4 16 5-11 5 11M6 12h6"/><path d="m14 19 2 2 4-4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     </defs>
   </svg>
 
@@ -36,6 +55,7 @@
       </nav>
 
       <div class="actions">
+        <button class="btn icon" id="btnFind" title="Procurar (Ctrl F)"><svg class="ic"><use href="#i-search"/></svg></button>
         <button class="btn" id="btnOpen" title="Abrir (Ctrl O)"><svg class="ic"><use href="#i-open"/></svg>Abrir</button>
         <button class="btn primary" id="btnSave" title="Guardar (Ctrl S)" disabled>Guardar</button>
         <div class="menu-wrap">
@@ -44,15 +64,26 @@
             <button role="menuitem" data-act="new">Novo arquivo<span class="keys"><kbd>Ctrl</kbd><kbd>N</kbd></span></button>
             <button role="menuitem" data-act="window">Nova janela<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>N</kbd></span></button>
             <button role="menuitem" data-act="saveas">Guardar como<span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></span></button>
-            <button role="menuitem" data-act="reveal" id="miReveal">Mostrar no Explorador</button>
+            <button role="menuitem" data-act="saveall">Guardar todos</button>
+            <button role="menuitem" data-act="close">Fechar separador<span class="keys"><kbd>Ctrl</kbd><kbd>W</kbd></span></button>
+            <button role="menuitem" data-act="reveal">Mostrar no Explorador</button>
+            <div class="sep"></div>
+            <button role="menuitem" data-act="wrap" aria-checked="false" id="miWrap">Quebra de linha<span class="keys"><kbd>Alt</kbd><kbd>Z</kbd></span></button>
+            <button role="menuitem" data-act="spell" aria-checked="false" id="miSpell">Verificação ortográfica</button>
+            <button role="menuitem" data-act="theme"><span id="themeLabel">Tema escuro</span></button>
             <div class="sep"></div>
             <button role="menuitem" data-act="default" id="miDefault" hidden>Tornar predefinido para .md</button>
-            <button role="menuitem" data-act="theme"><span id="themeLabel">Tema escuro</span></button>
+            <button role="menuitem" data-act="keys">Atalhos de teclado</button>
             <button role="menuitem" data-act="about">Sobre o MD Control</button>
           </div>
         </div>
       </div>
     </header>
+
+    <div class="tabs" id="tabs" role="tablist" aria-label="Arquivos abertos">
+      <div class="tab-list" id="tabList"></div>
+      <button class="tab-new" data-act="new" title="Novo arquivo (Ctrl N)" aria-label="Novo arquivo"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
 
     <div class="notice" id="notice" hidden>
       <span id="noticeText">Os arquivos .md ainda abrem noutro programa</span>
@@ -60,7 +91,7 @@
       <button class="btn sm icon quiet" id="noticeClose" title="Agora não" aria-label="Agora não"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
 
-    <main class="stage">
+    <main class="stage" id="stage">
       <!-- Sem arquivo -->
       <section class="empty" id="empty">
         <div class="empty-inner">
@@ -73,6 +104,11 @@
           </div>
           <p class="hint">ou arrasta um arquivo <code>.md</code> para esta janela</p>
 
+          <div class="recent" id="draftBox" hidden>
+            <h2>Rascunhos por guardar</h2>
+            <ul id="draftList"></ul>
+          </div>
+
           <div class="recent" id="recentBox" hidden>
             <h2>Recentes</h2>
             <ul id="recentList"></ul>
@@ -82,10 +118,34 @@
 
       <!-- Editor de código -->
       <section class="pane editor" id="editorPane">
-        <div class="gutter" id="gutter" aria-hidden="true"><div class="gutter-nums" id="gutterNums"></div><div class="gutter-cur" id="gutterCur">1</div></div>
-        <div class="code-wrap">
-          <div class="cur-line" id="curLine"></div>
-          <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Código Markdown"></textarea>
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatação">
+          <button class="tb" data-fmt="heading" title="Título (Ctrl Shift H)"><svg class="ic"><use href="#i-heading"/></svg></button>
+          <button class="tb" data-fmt="bold" title="Negrito (Ctrl B)"><svg class="ic"><use href="#i-bold"/></svg></button>
+          <button class="tb" data-fmt="italic" title="Itálico (Ctrl I)"><svg class="ic"><use href="#i-italic"/></svg></button>
+          <button class="tb" data-fmt="strike" title="Riscado (Ctrl Shift X)"><svg class="ic"><use href="#i-strike"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb" data-fmt="link" title="Link (Ctrl K)"><svg class="ic"><use href="#i-link"/></svg></button>
+          <button class="tb" data-fmt="image" title="Imagem"><svg class="ic"><use href="#i-image"/></svg></button>
+          <button class="tb" data-fmt="code" title="Código (Ctrl E)"><svg class="ic"><use href="#i-code"/></svg></button>
+          <button class="tb" data-fmt="quote" title="Citação (Ctrl Shift Q)"><svg class="ic"><use href="#i-quote"/></svg></button>
+          <span class="tb-sep"></span>
+          <button class="tb" data-fmt="ul" title="Lista (Ctrl Shift 8)"><svg class="ic"><use href="#i-list"/></svg></button>
+          <button class="tb" data-fmt="ol" title="Lista numerada (Ctrl Shift 7)"><svg class="ic"><use href="#i-olist"/></svg></button>
+          <button class="tb" data-fmt="task" title="Lista de tarefas (Ctrl Shift 9)"><svg class="ic"><use href="#i-task"/></svg></button>
+          <button class="tb" data-fmt="table" title="Inserir tabela"><svg class="ic"><use href="#i-table"/></svg></button>
+          <button class="tb" data-fmt="tidy" title="Alinhar tabela (Alt Shift F)"><svg class="ic"><use href="#i-align"/></svg></button>
+          <span class="push"></span>
+          <button class="tb" data-act="wrap" id="tbWrap" aria-pressed="false" title="Quebra de linha (Alt Z)"><svg class="ic"><use href="#i-wrap"/></svg></button>
+          <button class="tb" data-act="spell" id="tbSpell" aria-pressed="false" title="Verificação ortográfica"><svg class="ic"><use href="#i-spell"/></svg></button>
+        </div>
+        <div class="editor-body">
+          <div class="gutter" id="gutter" aria-hidden="true"><div class="gutter-nums" id="gutterNums"></div></div>
+          <div class="code-wrap" id="codeWrap">
+            <div class="cur-line" id="curLine"></div>
+            <div class="hl" id="hl" aria-hidden="true"></div>
+            <div class="hl fl" id="fl" aria-hidden="true"></div>
+            <textarea id="src" spellcheck="false" lang="pt" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Código Markdown"></textarea>
+          </div>
         </div>
       </section>
 
@@ -94,37 +154,94 @@
         <article class="doc" id="doc"></article>
       </section>
 
-      <div class="drop" id="drop" hidden><p>Larga para abrir</p></div>
+      <!-- Procurar e substituir -->
+      <div class="find" id="find" hidden role="search">
+        <div class="find-row">
+          <button class="tb" id="findToggle" title="Substituir (Ctrl H)" aria-expanded="false"><svg class="ic"><use href="#i-chev"/></svg></button>
+          <input id="findInput" type="text" placeholder="Procurar" spellcheck="false" aria-label="Procurar">
+          <button class="tb txt" id="findCase" aria-pressed="false" title="Maiúsculas e minúsculas">Aa</button>
+          <span class="find-count" id="findCount"></span>
+          <button class="tb" id="findPrev" title="Anterior (Shift Enter)"><svg class="ic"><use href="#i-up"/></svg></button>
+          <button class="tb" id="findNext" title="Seguinte (Enter)"><svg class="ic"><use href="#i-down"/></svg></button>
+          <button class="tb" id="findClose" title="Fechar (Esc)"><svg class="ic"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="find-row" id="replaceRow" hidden>
+          <span class="find-indent"></span>
+          <input id="replaceInput" type="text" placeholder="Substituir por" spellcheck="false" aria-label="Substituir por">
+          <button class="btn sm" id="replaceOne">Substituir</button>
+          <button class="btn sm" id="replaceAll">Todos</button>
+        </div>
+      </div>
+
+      <div class="drop" id="drop" hidden><p id="dropText">Larga para abrir</p></div>
     </main>
 
     <footer class="status">
       <span id="stPos">Ln 1, Col 1</span>
       <span id="stWords">0 palavras</span>
       <span class="push"></span>
+      <span id="stDisk" hidden></span>
       <span id="stEol">LF</span>
       <span id="stEnc">UTF-8</span>
       <span>Markdown</span>
     </footer>
   </div>
 
-  <!-- Confirmar alterações por guardar -->
+  <!-- Diálogo genérico -->
   <div class="scrim" id="dlg" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
-      <h2 id="dlgTitle">Guardar alterações?</h2>
-      <p id="dlgText">Se não guardares, as alterações perdem-se</p>
-      <div class="dialog-actions">
-        <button class="btn" data-r="discard">Não guardar</button>
-        <span class="push"></span>
-        <button class="btn" data-r="cancel">Cancelar</button>
-        <button class="btn primary" data-r="save">Guardar</button>
+      <h2 id="dlgTitle"></h2>
+      <p id="dlgText"></p>
+      <div class="dialog-actions" id="dlgActions"></div>
+    </div>
+  </div>
+
+  <!-- Atalhos -->
+  <div class="scrim" id="keys" hidden>
+    <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+      <h2 id="keysTitle">Atalhos de teclado</h2>
+      <div class="keys-grid">
+        <div><h3>Arquivos</h3>
+          <p><span>Abrir</span><span class="keys"><kbd>Ctrl</kbd><kbd>O</kbd></span></p>
+          <p><span>Guardar</span><span class="keys"><kbd>Ctrl</kbd><kbd>S</kbd></span></p>
+          <p><span>Guardar como</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></span></p>
+          <p><span>Novo arquivo</span><span class="keys"><kbd>Ctrl</kbd><kbd>N</kbd></span></p>
+          <p><span>Nova janela</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>N</kbd></span></p>
+          <p><span>Fechar separador</span><span class="keys"><kbd>Ctrl</kbd><kbd>W</kbd></span></p>
+          <p><span>Separador seguinte</span><span class="keys"><kbd>Ctrl</kbd><kbd>Tab</kbd></span></p>
+          <h3>Ver</h3>
+          <p><span>Ler, Código, Lado a lado</span><span class="keys"><kbd>Ctrl</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span></p>
+          <p><span>Procurar</span><span class="keys"><kbd>Ctrl</kbd><kbd>F</kbd></span></p>
+          <p><span>Substituir</span><span class="keys"><kbd>Ctrl</kbd><kbd>H</kbd></span></p>
+          <p><span>Seguinte, anterior</span><span class="keys"><kbd>F3</kbd><kbd>Shift</kbd><kbd>F3</kbd></span></p>
+          <p><span>Quebra de linha</span><span class="keys"><kbd>Alt</kbd><kbd>Z</kbd></span></p>
+          <p><span>Zoom</span><span class="keys"><kbd>Ctrl</kbd><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd></span></p>
+        </div>
+        <div><h3>Formatação</h3>
+          <p><span>Negrito</span><span class="keys"><kbd>Ctrl</kbd><kbd>B</kbd></span></p>
+          <p><span>Itálico</span><span class="keys"><kbd>Ctrl</kbd><kbd>I</kbd></span></p>
+          <p><span>Riscado</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd></span></p>
+          <p><span>Link</span><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></p>
+          <p><span>Código</span><span class="keys"><kbd>Ctrl</kbd><kbd>E</kbd></span></p>
+          <p><span>Título</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>H</kbd></span></p>
+          <p><span>Citação</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Q</kbd></span></p>
+          <p><span>Lista</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>8</kbd></span></p>
+          <p><span>Lista numerada</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>7</kbd></span></p>
+          <p><span>Lista de tarefas</span><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>9</kbd></span></p>
+          <p><span>Alinhar tabela</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>F</kbd></span></p>
+          <p><span>Indentar, tirar</span><span class="keys"><kbd>Tab</kbd><kbd>Shift</kbd><kbd>Tab</kbd></span></p>
+          <p><span>Colar imagem</span><span class="keys"><kbd>Ctrl</kbd><kbd>V</kbd></span></p>
+        </div>
       </div>
+      <div class="dialog-actions"><span class="push"></span><button class="btn primary" data-close>Fechar</button></div>
     </div>
   </div>
 
   <!-- Sobre -->
   <div class="scrim" id="about" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-      <h2 id="aboutTitle">MD Control 0.2.0</h2>
+      <span class="brand sm" role="img" aria-label="MD Control"><img class="logo-dark-ink" src="logo-preto.png" alt=""><img class="logo-light-ink" src="logo-branco.png" alt=""></span>
+      <h2 id="aboutTitle">MD Control 0.3.0</h2>
       <p>Leitor e editor de arquivos Markdown, feito em Rust com Tauri</p>
       <p class="small">Design segundo <a href="https://github.com/heydamir/unslop">unslop</a> de Damir Sokolovsky (@heydamir), CC BY 4.0. Fontes IBM Plex Sans e Plex Mono, SIL Open Font License</p>
       <div class="dialog-actions"><span class="push"></span><button class="btn primary" data-close>Fechar</button></div>
