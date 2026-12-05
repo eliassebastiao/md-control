@@ -484,6 +484,198 @@ async fn pick_save(
     }
 }
 
+/* ---------- Exportar HTML ---------- */
+
+/// Limite das imagens incorporadas num HTML exportado.
+const EMBED_LIMIT: usize = 5 * 1024 * 1024;
+
+#[derive(Serialize)]
+struct Exported {
+    path: String,
+    /// Imagens que ficaram como link por passarem do limite ou não existirem.
+    skipped: u32,
+}
+
+#[tauri::command]
+async fn pick_export(
+    app: AppHandle,
+    name: Option<String>,
+    dir: Option<String>,
+) -> Result<Option<String>, String> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Exportar HTML")
+        .add_filter("Página HTML", &["html", "htm"]);
+    if let Some(n) = name.filter(|n| !n.is_empty()) {
+        dialog = dialog.set_file_name(n);
+    }
+    if let Some(d) = dir.filter(|d| !d.is_empty()) {
+        dialog = dialog.set_directory(d);
+    }
+    match dialog.blocking_save_file() {
+        Some(fp) => {
+            let p = fp.into_path().map_err(|e| e.to_string())?;
+            Ok(Some(p.to_string_lossy().into_owned()))
+        }
+        None => Ok(None),
+    }
+}
+
+/// Grava um HTML autónomo com o CSS do documento. Com `embed`, as imagens
+/// locais passam a `data:` (até 5 MB no total); as outras ficam como estão.
+#[tauri::command]
+fn export_html(
+    path: String,
+    title: String,
+    body: String,
+    css: String,
+    dir: String,
+    embed: bool,
+) -> Result<Exported, String> {
+    let (body, skipped) = if embed {
+        embed_images(&body, Path::new(&dir))
+    } else {
+        (body, 0)
+    };
+    let page = format!(
+        "<!doctype html>\n<html lang=\"pt\">\n<head>\n<meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         <meta name=\"generator\" content=\"MD Control\">\n<title>{}</title>\n<style>\n{}\n\
+         body {{ margin: 0; background: var(--surface); color: var(--text); font-family: var(--font); \
+         -webkit-font-smoothing: antialiased; }}\n</style>\n</head>\n<body>\n<article class=\"doc\">\n{}\n</article>\n</body>\n</html>\n",
+        escape_html(&title),
+        css.replace("</style", "<\\/style"),
+        body
+    );
+    std::fs::write(&path, page)
+        .map_err(|e| format!("Não foi possível exportar para {path}: {e}"))?;
+    Ok(Exported { path, skipped })
+}
+
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// Descodifica `%20` e afins num caminho de imagem.
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            let hex = |c: u8| (c as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn base64_encode(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for c in data.chunks(3) {
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 {
+            T[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if c.len() > 2 {
+            T[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+fn mime_of(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "bmp" => "image/bmp",
+        "avif" => "image/avif",
+        _ => return None,
+    })
+}
+
+/// Troca o `src` das imagens locais por `data:`. Devolve o HTML e quantas ficaram de fora.
+fn embed_images(html: &str, dir: &Path) -> (String, u32) {
+    let mut out = String::with_capacity(html.len());
+    let (mut total, mut skipped) = (0usize, 0u32);
+    let mut rest = html;
+    while let Some(i) = rest.find("<img") {
+        let Some(tag_len) = rest[i..].find('>') else {
+            break;
+        };
+        let tag = &rest[i..i + tag_len];
+        out.push_str(&rest[..i]);
+        rest = &rest[i + tag_len..];
+        let Some(s) = tag.find(" src=\"") else {
+            out.push_str(tag);
+            continue;
+        };
+        let v0 = s + 6;
+        let Some(v_len) = tag[v0..].find('"') else {
+            out.push_str(tag);
+            continue;
+        };
+        let src = tag[v0..v0 + v_len].replace("&amp;", "&");
+        let external = src.contains("://") || src.starts_with("data:") || src.starts_with("//");
+        let data = if external {
+            None
+        } else {
+            let rel = percent_decode(src.trim_start_matches('<').trim_end_matches('>'));
+            let file = if Path::new(&rel).is_absolute() {
+                PathBuf::from(&rel)
+            } else {
+                dir.join(&rel)
+            };
+            let ext = file
+                .extension()
+                .map(|e| e.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            match (mime_of(&ext), std::fs::read(&file)) {
+                (Some(mime), Ok(bytes)) if total + bytes.len() <= EMBED_LIMIT => {
+                    total += bytes.len();
+                    Some(format!("data:{mime};base64,{}", base64_encode(&bytes)))
+                }
+                _ => {
+                    skipped += 1;
+                    None
+                }
+            }
+        };
+        match data {
+            Some(d) => {
+                out.push_str(&tag[..v0]);
+                out.push_str(&d);
+                out.push_str(&tag[v0 + v_len..]);
+            }
+            None => out.push_str(tag),
+        }
+    }
+    out.push_str(rest);
+    (out, skipped)
+}
+
 #[tauri::command]
 fn reveal_in_explorer(path: String) -> Result<(), String> {
     tauri_plugin_opener::reveal_item_in_dir(path).map_err(|e| e.to_string())
@@ -571,6 +763,8 @@ fn main() {
             pick_open,
             pick_save,
             reveal_in_explorer,
+            pick_export,
+            export_html,
             shell_status,
             shell_register,
             open_default_apps
@@ -609,6 +803,42 @@ mod tests {
             rel_link(d, &d.join("imagens").join("a.png")),
             "imagens/a.png"
         );
+    }
+
+    #[test]
+    fn base64_ida_e_volta() {
+        for s in ["", "a", "ab", "abc", "MD Control", "çãé"] {
+            assert_eq!(
+                base64_decode(&base64_encode(s.as_bytes())).unwrap(),
+                s.as_bytes()
+            );
+        }
+        assert_eq!(base64_encode(b"MD Control"), "TUQgQ29udHJvbA==");
+    }
+
+    #[test]
+    fn caminhos_com_espacos() {
+        assert_eq!(
+            percent_decode("minhas%20imagens/a%C3%A7o.png"),
+            "minhas imagens/aço.png"
+        );
+        assert_eq!(percent_decode("100%"), "100%");
+    }
+
+    #[test]
+    fn incorpora_imagens() {
+        let dir = std::env::temp_dir().join("mdcontrol-teste-export");
+        std::fs::create_dir_all(dir.join("imagens")).unwrap();
+        std::fs::write(dir.join("imagens").join("a b.png"), [137, 80, 78, 71]).unwrap();
+        let html = r#"<p><img src="imagens/a%20b.png" alt="x"><img src="https://x.org/y.png"><img src="falta.png"></p>"#;
+        let (out, skipped) = embed_images(html, &dir);
+        assert!(
+            out.contains(r#"<img src="data:image/png;base64,iVBORw==" alt="x">"#),
+            "{out}"
+        );
+        assert!(out.contains(r#"src="https://x.org/y.png""#));
+        assert_eq!(skipped, 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
