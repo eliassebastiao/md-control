@@ -201,6 +201,32 @@ mod imp {
         Ok(())
     }
 
+    /// Corrige um registo do utilizador que aponta para outro executável
+    /// (uma cópia de desenvolvimento ou uma pasta que já não existe).
+    /// Com o programa instalado, apaga-o e fica valendo o do instalador;
+    /// na versão portátil, volta a apontar para este executável.
+    pub fn repair() {
+        // A versão de desenvolvimento nunca mexe no registo
+        if cfg!(debug_assertions) {
+            return;
+        }
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let key = format!(r"Software\Classes\{PROGID}\shell\open\command");
+        let Some(cmd) = read(&hkcu, &key, "") else {
+            return;
+        };
+        let me = exe();
+        if me.is_empty() || cmd.to_ascii_lowercase().contains(&me.to_ascii_lowercase()) {
+            return;
+        }
+        let machine = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(CAPS).is_ok();
+        let _ = if machine {
+            unregister_user()
+        } else {
+            register_user()
+        };
+    }
+
     /// Página das definições do Windows onde se escolhe a aplicação predefinida.
     pub fn default_apps_url(machine: bool) -> String {
         let scope = if machine {
@@ -226,6 +252,7 @@ mod imp {
     pub fn unregister_user() -> std::io::Result<()> {
         Err(std::io::Error::other("só disponível no Windows"))
     }
+    pub fn repair() {}
     pub fn default_apps_url(_: bool) -> String {
         String::new()
     }

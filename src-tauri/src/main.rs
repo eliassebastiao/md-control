@@ -740,6 +740,13 @@ fn shell_status() -> winshell::ShellStatus {
 
 #[tauri::command]
 fn shell_register(enable: bool) -> Result<winshell::ShellStatus, String> {
+    // A versão de desenvolvimento abre com consola e sem a interface
+    // empacotada: se ficasse registada, os .md abririam nela
+    if enable && cfg!(debug_assertions) {
+        return Err(
+            "A versão de desenvolvimento não se regista no Windows: usa a instalada".into(),
+        );
+    }
     let r = if enable {
         winshell::register_user()
     } else {
@@ -765,6 +772,7 @@ fn open_default_apps(app: AppHandle) -> Result<(), String> {
 
 fn main() {
     winshell::set_app_id();
+    winshell::repair();
     // Criptografia das ligações HTTPS (assistente e actualizações). A ring é a
     // mesma do plugin das actualizações; a aws-lc pediria mais ferramentas para compilar
     #[allow(deprecated)]
