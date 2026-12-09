@@ -10,7 +10,7 @@
 | Interface (ui/) | Testada num navegador com um falso Tauri (`tools/preview`), já com o HTML do renderizador real |
 | Instalador NSIS e integração com o Windows | Escrito, **nunca testado num Windows real** |
 | Compilação automática (GitHub Actions) | Escrita em `.github/workflows/windows.yml`, ainda não correu |
-| Repositório GitHub | `https://github.com/eliassebastiao/md-control` (público). O push inicial **ainda não foi feito**. O repositório local tem `origin` configurado |
+| Repositório GitHub | `https://github.com/eliassebastiao/md-control` (público). Push inicial feito a 9 Dez 2026; o ramo `main` local segue `origin/main` |
 | Fase 1 — Integração com o Windows | Feita (falta verificar no Windows) |
 | Fase 2 — Editor profissional | Feita (falta verificar no Windows) |
 | Fase 3 — Leitura rica | Feita. Falta copiar o KaTeX e o Mermaid para `ui/vendor` (sem eles, fórmulas e diagramas aparecem como texto) |
