@@ -189,6 +189,7 @@ Antes de mexer no código, lê [`CLAUDE.md`](CLAUDE.md) e a pasta [`docs/`](docs
 - Design segundo **unslop** de Damir Sokolovsky ([@heydamir](https://x.com/heydamir)) — <https://github.com/heydamir/unslop> — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A direcção de design está no topo de `ui/styles.css`.
 - Fontes **IBM Plex Sans** e **IBM Plex Mono**, © IBM Corp., [SIL Open Font License 1.1](ui/fonts/OFL-IBM-Plex.txt).
 - [Tauri](https://tauri.app), [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark), [ammonia](https://github.com/rust-ammonia/ammonia), [reqwest](https://github.com/seanmonstar/reqwest), [rustls](https://github.com/rustls/rustls), [trash](https://github.com/Byron/trash-rs), [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [syntect](https://github.com/trishume/syntect) e as definições de sintaxe do [bat](https://github.com/sharkdp/bat) através do [two-face](https://github.com/CosmicHorrorDev/two-face) (MIT / Apache 2.0).
+- [KaTeX](https://github.com/KaTeX/KaTeX) em `ui/vendor/katex/` e [Mermaid](https://github.com/mermaid-js/mermaid) em `ui/vendor/mermaid/` (MIT).
 
 ## Licença
 

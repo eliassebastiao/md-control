@@ -64,12 +64,8 @@ Corrige o que falhar em commits pequenos. Só depois passa à Fase 3.
 
 Tudo implementado na versão 0.4.0 (ver `ESTADO.md`, secção leitura.js). **O que falta**:
 
-1. **Copiar o KaTeX e o Mermaid para `ui/vendor`** (pedir ao dono do projecto antes de descarregar):
-   - `ui/vendor/katex/`: `katex.min.js`, `katex.min.css`, a pasta `fonts/` e o `LICENSE` (MIT), da release oficial em <https://github.com/KaTeX/KaTeX/releases>
-   - `ui/vendor/mermaid/`: `mermaid.min.js` e o `LICENSE` (MIT), do pacote npm `mermaid` (`dist/mermaid.min.js`)
-   - Acrescentar os dois aos créditos do README
-   - Testar: o `exemplo.md` tem fórmulas e um fluxograma. Confirmar se o Mermaid precisa de `'unsafe-eval'` na CSP; se precisar, decidir com o dono do projecto
-2. Verificar na app real: imprimir para PDF, exportar HTML (abrir noutro PC), copiar código
+1. ~~Copiar o KaTeX e o Mermaid para `ui/vendor`~~ **Feito (15 Dez 2026)**: `katex.min.js`, `katex.min.css`, `fonts/` (60 ficheiros) e `LICENSE` da release oficial do KaTeX; `mermaid.min.js` e `LICENSE` do pacote npm. Créditos no README. A CSP não precisa de `'unsafe-eval'` (`script-src 'self'` chega; as fontes entram por `font-src 'self'`)
+2. Verificar na app real: imprimir para PDF, exportar HTML (abrir noutro PC), copiar código; confirmar fórmulas e diagramas com as bibliotecas locais
 3. ~~Medir o tempo do render num documento de 1000 linhas em release~~ Feito: 30 ms na primeira vez e 13 ms ao escrever, num documento de 1500 linhas (`cargo test --release documento_grande -- --nocapture`)
 
 As especificações originais ficam abaixo como referência.

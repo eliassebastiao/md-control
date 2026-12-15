@@ -13,7 +13,7 @@
 | Repositório GitHub | `https://github.com/eliassebastiao/md-control` (público). Push inicial feito a 9 Dez 2026; o ramo `main` local segue `origin/main` |
 | Fase 1 — Integração com o Windows | Feita (falta verificar no Windows) |
 | Fase 2 — Editor profissional | Feita (falta verificar no Windows) |
-| Fase 3 — Leitura rica | Feita. Falta copiar o KaTeX e o Mermaid para `ui/vendor` (sem eles, fórmulas e diagramas aparecem como texto) |
+| Fase 3 — Leitura rica | Feita, com KaTeX e Mermaid em `ui/vendor` (desde 15 Dez 2026) |
 | Fase 4 — Pastas e definições | Feita: painel de arquivos, procurar na pasta, Definições, reabrir a sessão (falta verificar na app real) |
 | Agente de IA | Feito: chat flutuante assinado com o logo, pensamento e tarefas que se mostram ou ocultam, Provedor de IA com vários provedores (nome, endereço, chave, modelo), ferramentas, memória e conversas (falta testar com um fornecedor real na app) |
 | Fase 5 | 5.2 (actualizações) feita, à espera da chave. O resto por fazer. Ver `PROXIMAS-FASES.md` |
@@ -28,7 +28,7 @@
 - **Interface da Fase 3** no preview: sumário (clique, título activo, modo Código), letra e largura, exportar (mock), rolagem por linha no Lado a lado, tema escuro, alertas, cores de código, front matter.
 - **Interface da Fase 4** no preview (o mock tem uma pasta falsa em memória): abrir pastas, menu do clique direito, criar arquivo e pasta, nome repetido, mudar o nome (também de um arquivo aberto: o separador acompanha), apagar (fecha o separador), procurar e saltar para o resultado em Código e em Ler, Definições (tema, letra do editor, fins de linha), reabrir a sessão pela ordem certa, ignorando arquivos que já não existem.
 - **Agente** no preview, com o fornecedor falso do mock (só com `#iafalso` no endereço; sem isso o preview avisa que não liga a fornecedores reais): Provedor de IA (atalhos de fornecedor, procurar e filtrar modelos, guardar), chat (sugestões, resposta em Markdown, passos das ferramentas), escrever ao vivo e desfazer tudo com um Ctrl Z, editar, criar arquivo com pasta nova, listar a pasta, apagar com confirmação (recusado), erro do fornecedor com "Tentar outra vez", parar, conversas anteriores, imagens juntadas e guardar_imagem, tema escuro, reabrir o chat e a conversa depois de recarregar.
-- **Não verificado**: o assistente com um fornecedor real (streaming, ferramentas e imagens dependem do fornecedor e do modelo); instalar com o instalador; Reciclagem e `.gitignore` na app real; comportamento no Windows (registo, instância única, lista de atalhos, definições predefinidas); imprimir e exportar na app real; KaTeX e Mermaid (as bibliotecas ainda não estão em `ui/vendor`).
+- **Não verificado**: o assistente com um fornecedor real (streaming, ferramentas e imagens dependem do fornecedor e do modelo); instalar com o instalador; Reciclagem e `.gitignore` na app real; comportamento no Windows (registo, instância única, lista de atalhos, definições predefinidas); imprimir e exportar na app real; fórmulas e diagramas com as bibliotecas locais de `ui/vendor` (colocadas em 15 Dez 2026, ainda sem verificação visual na app).
 
 ## Arquitectura
 
@@ -62,7 +62,7 @@ MD Control/
 │   ├── actualizar.js             Fase 5.2: aviso de versão nova, uma vez por dia
 │   ├── definicoes.js             Fase 4: janela de Definições, letra do editor, reabrir a sessão
 │   ├── agente.js                 assistente: chat flutuante, Provedor de IA, ciclo do agente e ferramentas
-│   ├── vendor/                   (por criar) katex/ e mermaid/, carregados só quando são precisos
+│   ├── vendor/                   katex/ e mermaid/ (js, css, fontes e licenças), carregados só quando são precisos
 │   ├── logo-preto.png, logo-branco.png
 │   └── fonts/                    IBM Plex Sans e Mono (woff2) + licença OFL
 ├── tools/preview/                interface no navegador com falso Tauri

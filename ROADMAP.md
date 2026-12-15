@@ -43,7 +43,7 @@ Detalhe de cada tarefa, com critérios de aceitação: [`docs/PROXIMAS-FASES.md`
 - [x] Sumário lateral com os títulos (`Ctrl Shift O`)
 - [x] Cores nos blocos de código e botão copiar
 - [x] Alertas `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
-- [x] Fórmulas e diagramas Mermaid: código pronto; falta copiar o KaTeX e o Mermaid para `ui/vendor` (ver PROXIMAS-FASES, 3.4 e 3.5)
+- [x] Fórmulas e diagramas Mermaid (KaTeX e Mermaid em `ui/vendor`)
 - [x] Front matter YAML como tabela
 - [x] Exportar HTML, imprimir e PDF (`Ctrl P`)
 - [x] Tamanho da letra e largura de leitura
