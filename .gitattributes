@@ -1,0 +1,3 @@
+# As bibliotecas vendidas ficam com os fins de linha originais (LF):
+# converter para CRLF alterava ficheiros minified sem razão.
+ui/vendor/** -text
